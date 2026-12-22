@@ -7,7 +7,7 @@ import { api } from '../lib/api';
 import { useTheme, night } from '../lib/theme';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
-import { Screen, Txt, Row, Button, Field, ErrorBox, H1 } from '../components/ui';
+import { Screen, Txt, Row, Button, Field, ErrorBox, H1, LangSwitch } from '../components/ui';
 import { DuskScene } from '../components/DuskScene';
 
 export default function Auth() {
@@ -65,8 +65,9 @@ export default function Auth() {
 
   return (
     <Screen edges={['bottom']}>
-      <View style={{ height: 200, borderRadius: 32, overflow: 'hidden', backgroundColor: night.base, padding: 22 }}>
+      <View style={{ height: 200, borderRadius: 32, overflow: 'hidden', backgroundColor: night.base, padding: 22, gap: 14 }}>
         <DuskScene type="suv" flip={lang === 'ar'} road={36} car={0.5} />
+        <LangSwitch onDark />
         <Txt size={28} weight="800" color="#fff" accessibilityRole="header">{mode === 'login' ? t('signIn') : t('signUp')}</Txt>
       </View>
       {appleOk ? (

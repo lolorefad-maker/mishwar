@@ -196,3 +196,23 @@ export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
   const c = useTheme();
   return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Txt size={size * 0.4} weight="800" color={c.primary}>{name[0]}</Txt></View>;
 }
+
+/** Two-option language switch, shown where people first meet the app (welcome and sign-in). */
+export function LangSwitch({ onDark }: { onDark?: boolean }) {
+  const c = useTheme();
+  const { lang, setLang } = useI18n();
+  const opts = [['ar', 'عربي'], ['en', 'English']] as const;
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="اللغة / Language" style={{ flexDirection: 'row', padding: 4, borderRadius: 999, backgroundColor: onDark ? 'rgba(255,255,255,0.12)' : c.chip, alignSelf: 'flex-start' }}>
+      {opts.map(([k, label]) => {
+        const on = lang === k;
+        return (
+          <Pressable key={k} onPress={() => { if (!on) { Haptics.selectionAsync().catch(() => {}); setLang(k); } }} accessibilityRole="radio" accessibilityState={{ checked: on }}
+            style={{ minHeight: 36, minWidth: 70, paddingHorizontal: 14, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? (onDark ? '#fff' : c.card) : 'transparent' }}>
+            <Text style={{ fontFamily: fontFor(on ? '700' : '500'), fontSize: 14, lineHeight: 20, color: on ? (onDark ? '#0A0E14' : c.text) : onDark ? 'rgba(255,255,255,0.8)' : c.muted }}>{label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}

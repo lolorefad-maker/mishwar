@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
@@ -14,6 +14,7 @@ import { useTabSpace } from '../../components/TabBar';
 
 export default function Trips() {
   const c = useTheme();
+  const { width } = useWindowDimensions();
   const { t, lang, isRTL } = useI18n();
   const L = useL();
   const tabSpace = useTabSpace();
@@ -39,7 +40,7 @@ export default function Trips() {
         <Rise key={b.id} index={i}>
           <PressScale onPress={() => router.push(`/trip/${b.id}`)} accessibilityLabel={`${b.car.make} ${b.car.model}, ${t(`status_${b.status}` as Key)}`}
             style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
-            <CarHero car={b.car} height={128} />
+            <CarHero car={b.car} height={128} width={Math.min(width, 680) - 40} />
             <View style={{ position: 'absolute', top: 12, start: 12, backgroundColor: c.card, borderRadius: 999 }}><StatusPill status={b.status} /></View>
             <Row style={{ justifyContent: 'space-between', padding: 18, paddingBottom: 14 }}>
               <View style={{ flex: 1 }}><Txt size={18} weight="700" display numberOfLines={1}>{b.car.make} {b.car.model}</Txt><Txt size={14} muted>{b.other.name}</Txt></View>

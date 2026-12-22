@@ -5,13 +5,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useI18n, useL } from '../lib/i18n';
-import { Txt } from './ui';
+import { Txt, LangSwitch } from './ui';
 import { DuskScene } from './DuskScene';
 import { nativeDriver, useReducedMotion } from './motion';
 
 /** First-launch story in three scenes. Shown once; "Skip" is always there. */
 export function Welcome({ onDone }: { onDone: () => void }) {
-  const { lang, isRTL, setLang } = useI18n();
+  const { lang, isRTL } = useI18n();
   const L = useL();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -66,9 +66,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         <SafeAreaView edges={['top']} style={{ position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 8, direction: isRTL ? 'rtl' : 'ltr' }}>
           <Txt size={22} weight="800" display color="#fff">{L('مشوار', 'Mishwar')}</Txt>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pressable onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} accessibilityRole="button" style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-              <Txt size={14} weight="700" color="#fff">{lang === 'ar' ? 'English' : 'عربي'}</Txt>
-            </Pressable>
+            <LangSwitch onDark />
             {!last ? <Pressable onPress={onDone} accessibilityRole="button" style={{ minHeight: 40, paddingHorizontal: 14, borderRadius: 20, justifyContent: 'center' }}><Txt size={14} weight="600" color="rgba(255,255,255,0.8)">{L('تخطّي', 'Skip')}</Txt></Pressable> : null}
           </View>
         </SafeAreaView>
