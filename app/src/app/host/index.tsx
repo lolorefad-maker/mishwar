@@ -1,0 +1,74 @@
+import React, { useCallback, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+import { Stack, router, useFocusEffect } from 'expo-router';
+import { api } from '../../lib/api';
+import { useTheme, radius } from '../../lib/theme';
+import { useI18n, money, fmtDate } from '../../lib/i18n';
+import { useAuth } from '../../lib/auth';
+import { Screen, Txt, Row, Card, Button, H2, Empty, StatusPill, Stars } from '../../components/ui';
+import { CarHero } from '../../components/CarCard';
+
+export default function HostDashboard() {
+  const c = useTheme();
+  const { t, lang } = useI18n();
+  const { me } = useAuth();
+  const [data, setData] = useState<any>(null);
+  const [requests, setRequests] = useState<any[]>([]);
+
+  const load = useCallback(() => {
+    api('/v1/cars/mine').then(setData);
+    api('/v1/bookings?as=host').then((r) => setRequests(r.items.filter((b: any) => ['pending', 'approved', 'confirmed', 'active'].includes(b.status))));
+  }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
+
+  const toggle = async (car: any) => {
+    try { await api(`/v1/cars/${car.id}`, { method: 'PATCH', body: { status: car.status === 'active' ? 'paused' : 'active' } }); load(); }
+    catch (e: any) { Alert.alert(t('error'), e.message); }
+  };
+
+  const e = data?.earnings;
+  return (
+    <Screen edges={['bottom']}>
+      <Stack.Screen options={{ title: t('hostMode') }} />
+      <Row>
+        <Card style={{ flex: 1 }}><Txt size={12} muted>{t('earnings')}</Txt><Txt size={20} weight="800">{money(e?.net ?? 0, lang)}</Txt><Txt size={11} muted>{e?.completedTrips ?? 0} {t('trips_n')} · -{Math.round((e?.commissionRate ?? 0.15) * 100)}%</Txt></Card>
+        <Card style={{ flex: 1 }}><Txt size={12} muted>{t('upcoming')}</Txt><Txt size={20} weight="800">{money(e?.upcoming ?? 0, lang)}</Txt><Stars value={me?.asHost.avg || 0} count={me?.asHost.count} /></Card>
+      </Row>
+
+      <Button title={lang === 'ar' ? 'الأرباح والأداء والتحويلات' : 'Earnings, performance and payouts'} icon="stats-chart" variant="dark" onPress={() => router.push('/host/earnings')} />
+
+      <H2>{t('requests')}</H2>
+      {!requests.length ? <Txt muted>{t('nothingHere')}</Txt> : null}
+      {requests.map((b) => (
+        <Pressable key={b.id} onPress={() => router.push(`/trip/${b.id}`)}>
+          <Card style={{ gap: 4 }}>
+            <Row style={{ justifyContent: 'space-between' }}><Txt weight="700">{b.car.make} {b.car.model}</Txt><StatusPill status={b.status} /></Row>
+            <Txt size={13} muted>{b.other.name} · {fmtDate(b.startAt, lang)} · {b.days} {t('days')}</Txt>
+            <Txt weight="700">{money(b.price.subtotal - b.price.discount, lang)}</Txt>
+          </Card>
+        </Pressable>
+      ))}
+
+      <Row style={{ justifyContent: 'space-between' }}><H2>{t('myCars')}</H2><Button small title={t('newCar')} icon="add" onPress={() => router.push('/host/new-car')} /></Row>
+      {data && !data.items.length ? <Empty text={t('becomeHost')} /> : null}
+      {data?.items.map((car: any) => (
+        <View key={car.id} style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
+          <CarHero car={car} height={120} />
+          <View style={{ padding: 12, gap: 6 }}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt weight="700">{car.make} {car.model} {car.year}</Txt>
+              <Txt size={12} weight="700" color={car.status === 'active' ? c.primary : c.gold}>{car.status === 'active' ? t('live') : car.status === 'paused' ? t('paused') : t('underReview')}</Txt>
+            </Row>
+            <Txt muted size={13}>{money(car.priceDay, lang)}{t('perDay')} · {car.trips} {t('trips_n')}</Txt>
+            <Row style={{ flexWrap: 'wrap' }}>
+              <Button small variant="ghost" title={lang === 'ar' ? 'التقويم' : 'Calendar'} icon="calendar" onPress={() => router.push(`/host/calendar/${car.id}`)} />
+              <Button small variant="ghost" title={lang === 'ar' ? 'الأسعار' : 'Pricing'} icon="pricetag" onPress={() => router.push(`/host/pricing/${car.id}`)} />
+              <Button small variant="ghost" title={t('photos')} icon="images" onPress={() => router.push(`/host/new-car?carId=${car.id}`)} />
+              {['active', 'paused'].includes(car.status) ? <Button small variant="ghost" title={car.status === 'active' ? t('paused') : t('live')} icon={car.status === 'active' ? 'pause' : 'play'} onPress={() => toggle(car)} /> : null}
+            </Row>
+          </View>
+        </View>
+      ))}
+    </Screen>
+  );
+}

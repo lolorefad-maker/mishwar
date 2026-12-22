@@ -1,0 +1,14 @@
+node_modules/
+build/
+.gradle/
+.kotlin/
+.git-expo-template/
+*.log
+.env
+.env.*
+server/data/
+native/server/data/
+local.properties
+*.jks
+*.p8
+*.p12

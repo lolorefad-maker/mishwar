@@ -1,0 +1,53 @@
+# Makes Mishwar.xcodeproj:  brew install xcodegen && xcodegen
+name: Mishwar
+options: { bundleIdPrefix: jo.mishwar, deploymentTarget: { iOS: "17.0" }, developmentLanguage: ar }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "2"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # Set your Apple team here before running on a real iPhone.
+    DEVELOPMENT_TEAM: ""
+  configs:
+    Debug: { API_URL: "http://localhost:4700" }
+    Release: { API_URL: "https://api.mishwar.jo" }
+targets:
+  Mishwar:
+    type: application
+    platform: iOS
+    sources: [Mishwar]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: jo.mishwar.app
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    entitlements:
+      path: Mishwar/Mishwar.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+    info:
+      path: Mishwar/Info.plist
+      properties:
+        CFBundleDisplayName: Mishwar
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [ar, en]
+        API_URL: $(API_URL)
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
+        NSCameraUsageDescription: Mishwar uses the camera to photograph your ID and driving licence for verification, and to record the car's condition at pick-up and return.
+        NSLocationWhenInUseUsageDescription: Your location is attached to pick-up and return photos and to SOS reports so help can find you.
+        NSFaceIDUsageDescription: Use Face ID to lock Mishwar and confirm payments.
+  MishwarTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MishwarTests]
+    dependencies: [{ target: Mishwar }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+schemes:
+  Mishwar:
+    build: { targets: { Mishwar: all, MishwarTests: [test] } }
+    test: { targets: [MishwarTests] }

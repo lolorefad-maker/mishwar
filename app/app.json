@@ -1,0 +1,84 @@
+{
+  "expo": {
+    "name": "Mishwar مشوار",
+    "slug": "mishwar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "jo.mishwar.app",
+      "usesAppleSignIn": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSCameraUsageDescription": "Mishwar uses the camera to photograph your ID and driving licence for verification, and to record the car's condition at pick-up and return. مشوار يستخدم الكاميرا لتصوير هويتك ورخصتك للتوثيق، ولتصوير حالة السيارة عند الاستلام والتسليم.",
+        "NSPhotoLibraryUsageDescription": "Choose photos of your car to show in your listing. اختيار صور سيارتك لعرضها في الإعلان.",
+        "NSLocationWhenInUseUsageDescription": "Your location is attached to pick-up and return photos and to SOS reports so help can find you. يُرفق موقعك مع صور الاستلام والتسليم وبلاغات الطوارئ.",
+        "NSFaceIDUsageDescription": "Use Face ID to lock Mishwar and confirm payments. استخدام Face ID لقفل التطبيق وتأكيد الدفع.",
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#0B1220",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "jo.mishwar.app",
+      "permissions": [
+        "CAMERA",
+        "ACCESS_FINE_LOCATION",
+        "USE_BIOMETRIC"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos of your car to show in your listing.",
+          "cameraPermission": "Photograph your ID, licence and the car's condition."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Your location is attached to pick-up/return photos and SOS reports."
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Use Face ID to lock Mishwar and confirm payments."
+        }
+      ]
+    ],
+    "scheme": "mishwar",
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": null
+    }
+  }
+}

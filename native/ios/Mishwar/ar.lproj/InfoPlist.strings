@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "مشوار";
+"NSCameraUsageDescription" = "مشوار بيستخدم الكاميرا لتصوير الهوية والرخصة للتحقق، ولتوثيق حالة السيارة عند الاستلام والتسليم.";
+"NSLocationWhenInUseUsageDescription" = "موقعك بينضاف لصور الاستلام والتسليم وبلاغات الطوارئ عشان المساعدة توصلك.";
+"NSFaceIDUsageDescription" = "استخدم Face ID لقفل التطبيق وتأكيد الدفع.";
