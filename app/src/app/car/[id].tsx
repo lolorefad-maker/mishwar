@@ -11,6 +11,9 @@ import { Txt, Row, Card, Button, Stars, Badges, Loading, ErrorBox, H2, Divider, 
 import { PressScale, Rise, nativeDriver } from '../../components/motion';
 import { CarHero, Car } from '../../components/CarCard';
 import { ReportSheet } from '../../components/ReportSheet';
+import { Sheet } from '../../components/Sheet';
+import { TripDates, defaultTrip, tripEnd, TripWindow } from '../../components/TripDates';
+import { fmtDate } from '../../lib/i18n';
 
 type Full = Car & { mileageLimit: number; fuelPolicy: string; cancelPolicy: string; cancelPolicyText: { ar: string; en: string }; features: string[]; description?: string; rules?: string; weekendPrice: number | null; minDays: number; extraKmPrice: number; extras: { key: string; price: number; per: 'day' | 'trip'; label: { ar: string; en: string } }[] };
 type Review = { rating: number; comment: string | null; created_at: string; author: string; reply: string | null };
@@ -27,11 +30,22 @@ export default function CarScreen() {
   const [error, setError] = useState<string | null>(null);
   const [photo, setPhoto] = useState(0);
   const [reporting, setReporting] = useState(false);
+  const [trip, setTrip] = useState<TripWindow>(defaultTrip());
+  const [dates, setDates] = useState(false);
+  const [price, setPrice] = useState<{ total: number; available: boolean; problem: string | null } | null>(null);
+  const [allReviews, setAllReviews] = useState(false);
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
 
   useEffect(() => { api(`/v1/cars/${id}`).then(setData).catch((e) => setError(e.message)); }, [id]);
+  // The full price for the chosen dates, so the renter sees what they pay before tapping book.
+  useEffect(() => {
+    let live = true;
+    api<{ quote: { total: number }; available: boolean; problem: string | null }>(`/v1/cars/${id}/quote`, { body: { start: trip.start.toISOString(), end: tripEnd(trip).toISOString() } })
+      .then((r) => live && setPrice({ total: r.quote.total, available: r.available, problem: r.problem })).catch(() => live && setPrice(null));
+    return () => { live = false; };
+  }, [id, trip]);
   if (error) return <SafeAreaView style={{ flex: 1, padding: 16, backgroundColor: c.bg }}><ErrorBox text={error} /></SafeAreaView>;
   if (!data) return <Loading />;
   const car = data.car;
@@ -46,7 +60,7 @@ export default function CarScreen() {
   const book = () => {
     if (!me) return router.push('/auth');
     if (me.user.kycStatus !== 'verified') return router.push('/verify');
-    router.push(`/book/${car.id}`);
+    router.push({ pathname: '/book/[id]', params: { id: car.id, start: trip.start.toISOString(), days: String(trip.days) } });
   };
 
   return (
@@ -73,6 +87,25 @@ export default function CarScreen() {
               <Txt muted>{cityName(car.city, lang)}{car.area ? `${L('، ', ', ')}${car.area}` : ''}</Txt>
             </Row>
           </Rise>
+
+          <PressScale onPress={() => setDates(true)} accessibilityLabel={L('غيّر مواعيد الرحلة', 'Change trip dates')}>
+            <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: 'hidden' }}>
+              <Row style={{ padding: 16, gap: 0 }}>
+                {([[L('بداية الرحلة', 'Trip start'), trip.start.toISOString()], [L('نهاية الرحلة', 'Trip end'), tripEnd(trip).toISOString()]] as const).map(([label, at], i) => (
+                  <View key={label} style={{ flex: 1, gap: 2, paddingStart: i ? 14 : 0, borderStartWidth: i ? 1 : 0, borderColor: c.line }}>
+                    <Txt size={13} muted>{label}</Txt>
+                    <Txt size={15} weight="700" numberOfLines={2}>{fmtDate(at, lang)}</Txt>
+                  </View>
+                ))}
+              </Row>
+              <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: price && !price.available ? c.dangerSoft : c.primarySoft }}>
+                <Txt size={14} weight="600" color={price && !price.available ? c.danger : c.text} style={{ flex: 1 }}>
+                  {price && !price.available ? (price.problem || L('محجوزة بهالمواعيد، غيّرها', 'Booked on these dates, change them')) : L('اضغط لتغيير المواعيد', 'Tap to change dates')}
+                </Txt>
+                <Ionicons name="calendar-outline" size={18} color={c.primary} />
+              </Row>
+            </View>
+          </PressScale>
 
           <Row style={{ flexWrap: 'wrap', gap: 10 }}>
             {([
@@ -125,8 +158,14 @@ export default function CarScreen() {
           {car.rules ? <Section title={t('rules')}><Txt size={16}>{car.rules}</Txt></Section> : null}
 
           <View style={{ gap: 10 }}>
-            <H2>{t('reviews')} ({data.reviews.length})</H2>
-            {data.reviews.map((r, i) => (
+            <H2>{t('reviews')}</H2>
+            {data.reviews.length ? (
+              <Row style={{ gap: 14, paddingVertical: 6 }}>
+                <Txt size={44} weight="800" display>{car.rating.toFixed(1)}</Txt>
+                <View style={{ gap: 4 }}><Stars value={car.rating} size={16} /><Txt size={13} muted>{L(`من ${data.reviews.length} تقييم · ${car.trips} رحلة`, `${data.reviews.length} ratings · ${car.trips} trips`)}</Txt></View>
+              </Row>
+            ) : <Txt muted>{L('لسا ما في تقييمات. كون أول واحد!', 'No reviews yet. Be the first!')}</Txt>}
+            {(allReviews ? data.reviews : data.reviews.slice(0, 3)).map((r, i) => (
               <Card key={i} style={{ gap: 6 }}>
                 <Row style={{ justifyContent: 'space-between' }}><Txt weight="700">{r.author}</Txt><Stars value={r.rating} /></Row>
                 {r.comment ? <Txt size={14}>{r.comment}</Txt> : null}
@@ -134,6 +173,7 @@ export default function CarScreen() {
                 <Txt size={12} muted>{r.created_at.slice(0, 10)}</Txt>
               </Card>
             ))}
+            {data.reviews.length > 3 && !allReviews ? <Button variant="ghost" title={L(`اعرض كل التقييمات (${data.reviews.length})`, `Show all ${data.reviews.length} reviews`)} onPress={() => setAllReviews(true)} /> : null}
           </View>
 
           {me && !mine ? <Button title={t('report')} variant="ghost" icon="flag-outline" onPress={() => setReporting(true)} small style={{ alignSelf: 'flex-start' }} /> : null}
@@ -152,12 +192,19 @@ export default function CarScreen() {
 
       <View pointerEvents="box-none" style={{ position: 'absolute', bottom: Math.max(insets.bottom, 14), start: 0, end: 0, paddingHorizontal: 14, alignItems: 'center' }}>
         <Row style={{ width: '100%', maxWidth: 520, justifyContent: 'space-between', backgroundColor: '#0C1017', borderWidth: 1, borderColor: night.line, borderRadius: 38, padding: 10, paddingStart: 24, boxShadow: '0 14px 34px rgba(0,0,0,0.32)' }}>
-          <Txt size={22} weight="800" color="#fff">{money(car.priceDay, lang)}<Txt color={night.muted} size={14}>{t('perDay')}</Txt></Txt>
+          <Pressable onPress={() => setDates(true)} accessibilityRole="button" accessibilityLabel={L('المواعيد والسعر', 'Dates and price')} style={{ flexShrink: 1 }}>
+            <Txt size={20} weight="800" color="#fff">{price ? money(price.total, lang) : money(car.priceDay, lang)}{price ? null : <Txt color={night.muted} size={14}>{t('perDay')}</Txt>}</Txt>
+            <Txt size={12} color={night.muted} style={{ textDecorationLine: 'underline' }}>{price ? L(`المجموع · ${trip.days} أيام`, `total · ${trip.days} days`) : L('اختار المواعيد', 'Pick dates')}</Txt>
+          </Pressable>
           <Pressable accessibilityRole="button" onPress={mine ? () => router.push('/host') : book} style={({ pressed }) => ({ minHeight: 54, borderRadius: 27, paddingHorizontal: 26, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: night.mint, opacity: pressed ? 0.8 : 1 })}>
             <Txt size={16} weight="700" color="#04150E">{mine ? t('hostMode') : car.instantBook ? t('bookNow') : t('requestBook')}</Txt>
           </Pressable>
         </Row>
       </View>
+      <Sheet visible={dates} onClose={() => setDates(false)} title={L('مواعيد الرحلة', 'Trip dates')}
+        footer={<Button title={price ? (price.available ? L(`تمام · ${money(price.total, lang)}`, `Done · ${money(price.total, lang)}`) : L('محجوزة، جرّب مواعيد ثانية', 'Booked, try other dates')) : L('عم نحسب…', 'Working it out…')} disabled={!price?.available} onPress={() => setDates(false)} />}>
+        <TripDates value={trip} onChange={setTrip} />
+      </Sheet>
       <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetType="car" targetId={car.id} onDone={() => Alert.alert('✓', t('reportSent'))} />
     </View>
   );
