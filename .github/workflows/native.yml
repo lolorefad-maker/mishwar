@@ -17,7 +17,15 @@ jobs:
         working-directory: native/ios
         run: |
           DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+[^(]*' | tail -1 | sed 's/ *$//')
-          xcodebuild test -project Mishwar.xcodeproj -scheme Mishwar -destination "platform=iOS Simulator,name=$DEVICE" CODE_SIGNING_ALLOWED=NO
+          xcodebuild test -project Mishwar.xcodeproj -scheme Mishwar -destination "platform=iOS Simulator,name=$DEVICE" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 && CODE=0 || CODE=$?
+          tail -60 "$RUNNER_TEMP/build.log"
+          if [ $CODE -ne 0 ]; then
+            # one readable summary: every compiler error once, or the last lines when there is none
+            grep -E "error:|failed" "$RUNNER_TEMP/build.log" | sed "s#$GITHUB_WORKSPACE/##" | sort -u | head -150 > "$RUNNER_TEMP/errors.txt"
+            [ -s "$RUNNER_TEMP/errors.txt" ] || tail -40 "$RUNNER_TEMP/build.log" > "$RUNNER_TEMP/errors.txt"
+            echo "::error title=iOS build::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/errors.txt" | awk '{printf "%s%%0A", $0}')"
+          fi
+          exit $CODE
   server-mysql:
     runs-on: ubuntu-latest
     services:
