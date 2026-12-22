@@ -114,7 +114,7 @@ data class Window(val start: ZonedDateTime, val days: Int) : java.io.Serializabl
             CarHero(car, height)
             Line(Modifier.padding(10.dp), 6) {
                 if (car.instantBook) Tag(S.instant(), Icons.Rounded.FlashOn, Color(0xBF0B1220), Color(0xFFFFD25A))
-                if ("superhost" in car.host.badges) Tag(S.superhost(), Icons.Rounded.EmojiEvents, P.gold)
+                if ("superhost" in car.host.badges) Tag(S.superhost(), Icons.Rounded.EmojiEvents, Color(0xFF7A590C))
             }
         }
         Column(Modifier.padding(14.dp), Arrangement.spacedBy(6.dp)) {
@@ -131,7 +131,7 @@ data class Window(val start: ZonedDateTime, val days: Int) : java.io.Serializabl
 }
 
 // ---------------- Map ----------------
-@Composable private fun Pin(car: Car, on: Boolean) = Box(Modifier.clip(CircleShape).background(if (on) P.primary else P.card).padding(horizontal = 10.dp, vertical = 5.dp)) { Txt(number(car.priceDay), 13, HEAVY, if (on) Color.White else P.text) }
+@Composable private fun Pin(car: Car, on: Boolean) = Box(Modifier.clip(CircleShape).background(if (on) P.primary else P.card).padding(horizontal = 10.dp, vertical = 5.dp)) { Txt(number(car.priceDay), 13, HEAVY, if (on) P.onPrimary else P.text) }
 /** Google Maps when a key is set in gradle.properties, otherwise a plain price map. Spots are approximate until a trip is confirmed. */
 @Composable fun CarMap(cars: List<Car>, selected: String?, onSelect: (String) -> Unit) {
     val pins = cars.filter { it.lat != null && it.lng != null }; if (pins.isEmpty()) return
@@ -168,7 +168,7 @@ data class Window(val start: ZonedDateTime, val days: Int) : java.io.Serializabl
         item {
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)).background(Brush.linearGradient(listOf(P.hero1, P.hero2))).statusBarsPadding().padding(20.dp), Arrangement.spacedBy(14.dp)) {
                 Between {
-                    Line { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(P.primary), Alignment.Center) { Icon(Icons.Rounded.DirectionsCar, null, Modifier.size(20.dp), Color.White) }; Txt(S.appName(), 22, HEAVY, Color.White) }
+                    Line { Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(P.primary), Alignment.Center) { Icon(Icons.Rounded.DirectionsCar, null, Modifier.size(20.dp), P.onPrimary) }; Txt(S.appName(), 22, HEAVY, Color.White) }
                     val me = session.me
                     if (me != null) Txt("${S.welcome()} ${me.user.name.substringBefore(' ')} 👋", color = Color.White.copy(alpha = 0.8f)) else Txt(S.signIn(), weight = BOLD, color = Color.White, modifier = Modifier.clickable(role = Role.Button) { nav.navigate("auth") }.padding(6.dp))
                 }
@@ -200,7 +200,7 @@ data class Window(val start: ZonedDateTime, val days: Int) : java.io.Serializabl
             }
         } else items(found ?: emptyList(), { it.id }) { Box(Modifier.padding(horizontal = 16.dp, vertical = 7.dp)) { CarCard(it) } }
         item {
-            Column(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(P.gold, Color(0xFF8A6A12)))).padding(18.dp), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Color(0xFF8A6610), Color(0xFF7A590C)))).padding(18.dp), Arrangement.spacedBy(10.dp)) {
                 Txt("${S.listYourCar()} 💸", 18, HEAVY, Color.White); Txt(S.becomeHost(), color = Color.White)
                 Btn(S.newCar(), Icons.Rounded.AddCircle, Kind.Dark, small = true) { nav.navigate(when { session.me == null -> "auth"; session.me?.user?.kycStatus != "verified" -> "verify"; else -> "host/new" }) }
             }

@@ -71,7 +71,8 @@
         {
           "faceIDPermission": "Use Face ID to lock Mishwar and confirm payments."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "mishwar",
     "experiments": {

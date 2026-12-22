@@ -48,7 +48,7 @@ struct CarCard: View {
     var body: some View {
         Button { nav.go(.car(car.id)) } label: {
             VStack(alignment: .leading, spacing: 0) {
-                CarHero(car: car, height: height).overlay(alignment: .topLeading) { HStack(spacing: 6) { if car.instantBook { Tag(text: S.instant(), icon: "bolt.fill", color: .black.opacity(0.7)) }; if car.host.badges.contains("superhost") { Tag(text: S.superhost(), icon: "trophy.fill", color: P.gold) } }.padding(10) }
+                CarHero(car: car, height: height).overlay(alignment: .topLeading) { HStack(spacing: 6) { if car.instantBook { Tag(text: S.instant(), icon: "bolt.fill", color: .black.opacity(0.7)) }; if car.host.badges.contains("superhost") { Tag(text: S.superhost(), icon: "trophy.fill", color: P.goldDeep) } }.padding(10) }
                 details.padding(14)
             }.background(P.card, in: RoundedRectangle(cornerRadius: 20)).clipShape(RoundedRectangle(cornerRadius: 20))
         }.buttonStyle(.plain)
@@ -69,7 +69,7 @@ struct CarMap: View {
         Map {
             ForEach(cars.filter { $0.lat != nil && $0.lng != nil }) { car in
                 Annotation(car.title, coordinate: CLLocationCoordinate2D(latitude: car.lat ?? 0, longitude: car.lng ?? 0)) {
-                    Button { selected = car.id } label: { Txt(number(car.priceDay), 13, .heavy, selected == car.id ? .white : P.text).padding(.horizontal, 10).padding(.vertical, 5).background(selected == car.id ? P.primary : P.card, in: Capsule()).shadow(radius: 2) }.buttonStyle(.plain)
+                    Button { selected = car.id } label: { Txt(number(car.priceDay), 13, .heavy, selected == car.id ? P.onPrimary : P.text).padding(.horizontal, 10).padding(.vertical, 5).background(selected == car.id ? P.primary : P.card, in: Capsule()).shadow(radius: 2) }.buttonStyle(.plain)
                 }.annotationTitles(.hidden)
             }
         }.frame(height: 420).clipShape(RoundedRectangle(cornerRadius: 20))
@@ -97,7 +97,7 @@ struct ExploreScreen: View {
     private var hero: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Image(systemName: "car.fill").foregroundStyle(.white).frame(width: 34, height: 34).background(P.primary, in: RoundedRectangle(cornerRadius: 10)); Txt(S.appName(), 22, .heavy, .white); Spacer()
+                Image(systemName: "car.fill").foregroundStyle(P.onPrimary).frame(width: 34, height: 34).background(P.primary, in: RoundedRectangle(cornerRadius: 10)); Txt(S.appName(), 22, .heavy, .white); Spacer()
                 if let me = session.me { Txt("\(S.welcome()) \(me.user.name.split(separator: " ").first.map(String.init) ?? "") 👋", 15, .regular, .white.opacity(0.8)) } else { Button { nav.go(.auth) } label: { Txt(S.signIn(), 15, .bold, .white).padding(6) } }
             }
             Txt(S.tagline(), 15, .regular, .white.opacity(0.85))
@@ -129,6 +129,6 @@ struct ExploreScreen: View {
         VStack(alignment: .leading, spacing: 10) {
             Txt("\(S.listYourCar()) 💸", 18, .heavy, .white); Txt(S.becomeHost(), 15, .regular, .white)
             Btn(S.newCar(), icon: "plus.circle.fill", kind: .dark, small: true) { nav.go(session.me == nil ? .auth : session.me?.user.kycStatus == "verified" ? .newCar : .verify) }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(18).background(LinearGradient(colors: [P.gold, P.goldDeep], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(18).background(LinearGradient(colors: [pair(0x8A6610, 0x8A6610), P.goldDeep], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 20))
     }
 }

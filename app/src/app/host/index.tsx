@@ -1,11 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import { Stack, router, useFocusEffect } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../../lib/api';
-import { useTheme, radius } from '../../lib/theme';
-import { useI18n, money, fmtDate } from '../../lib/i18n';
+import { useTheme, radius, night } from '../../lib/theme';
+import { useI18n, money, fmtDate, dayCount } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
-import { Screen, Txt, Row, Card, Button, H2, Empty, StatusPill, Stars } from '../../components/ui';
+import { Screen, Txt, Row, Card, Button, H2, Empty, StatusPill } from '../../components/ui';
 import { CarHero } from '../../components/CarCard';
 
 export default function HostDashboard() {
@@ -30,12 +31,16 @@ export default function HostDashboard() {
   return (
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: t('hostMode') }} />
-      <Row>
-        <Card style={{ flex: 1 }}><Txt size={12} muted>{t('earnings')}</Txt><Txt size={20} weight="800">{money(e?.net ?? 0, lang)}</Txt><Txt size={11} muted>{e?.completedTrips ?? 0} {t('trips_n')} · -{Math.round((e?.commissionRate ?? 0.15) * 100)}%</Txt></Card>
-        <Card style={{ flex: 1 }}><Txt size={12} muted>{t('upcoming')}</Txt><Txt size={20} weight="800">{money(e?.upcoming ?? 0, lang)}</Txt><Stars value={me?.asHost.avg || 0} count={me?.asHost.count} /></Card>
-      </Row>
-
-      <Button title={lang === 'ar' ? 'الأرباح والأداء والتحويلات' : 'Earnings, performance and payouts'} icon="stats-chart" variant="dark" onPress={() => router.push('/host/earnings')} />
+      <LinearGradient colors={[night.base, '#12382D', '#1E7A5C']} locations={[0.1, 0.7, 1.3]} style={{ borderRadius: radius.xl, padding: 22, gap: 18 }}>
+        <View><Txt size={14} color={night.muted}>{t('earnings')}</Txt><Txt size={44} weight="800" color="#fff" adjustsFontSizeToFit numberOfLines={1}>{money(e?.net ?? 0, lang)}</Txt></View>
+        <Row style={{ gap: 0 }}>
+          {([[money(e?.upcoming ?? 0, lang), t('upcoming')], [String(e?.completedTrips ?? 0), t('trips_n')], [me?.asHost.avg ? me.asHost.avg.toFixed(1) : '—', t('reviews')]]).map(([v, l], i) => (
+            <View key={l} style={{ flex: 1, paddingStart: i ? 16 : 0, borderStartWidth: i ? 1 : 0, borderColor: night.line }}><Txt size={19} weight="800" color="#fff" numberOfLines={1} adjustsFontSizeToFit>{v}</Txt><Txt size={13} color={night.muted}>{l}</Txt></View>
+          ))}
+        </Row>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/host/earnings')} style={({ pressed }) => ({ minHeight: 50, borderRadius: 25, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.8 : 1 })}><Txt weight="700" color={night.base}>{lang === 'ar' ? 'الأرباح والأداء والتحويلات' : 'Earnings, performance and payouts'}</Txt></Pressable>
+        <Txt size={12} color={night.muted}>{lang === 'ar' ? 'بعد عمولة مشوار' : 'After the Mishwar fee'} ({Math.round((e?.commissionRate ?? 0.15) * 100)}%)</Txt>
+      </LinearGradient>
 
       <H2>{t('requests')}</H2>
       {!requests.length ? <Txt muted>{t('nothingHere')}</Txt> : null}
@@ -43,7 +48,7 @@ export default function HostDashboard() {
         <Pressable key={b.id} onPress={() => router.push(`/trip/${b.id}`)}>
           <Card style={{ gap: 4 }}>
             <Row style={{ justifyContent: 'space-between' }}><Txt weight="700">{b.car.make} {b.car.model}</Txt><StatusPill status={b.status} /></Row>
-            <Txt size={13} muted>{b.other.name} · {fmtDate(b.startAt, lang)} · {b.days} {t('days')}</Txt>
+            <Txt size={13} muted>{b.other.name} · {fmtDate(b.startAt, lang)} · {dayCount(b.days, lang)}</Txt>
             <Txt weight="700">{money(b.price.subtotal - b.price.discount, lang)}</Txt>
           </Card>
         </Pressable>
@@ -53,8 +58,8 @@ export default function HostDashboard() {
       {data && !data.items.length ? <Empty text={t('becomeHost')} /> : null}
       {data?.items.map((car: any) => (
         <View key={car.id} style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
-          <CarHero car={car} height={120} />
-          <View style={{ padding: 12, gap: 6 }}>
+          <CarHero car={car} height={150} />
+          <View style={{ padding: 16, gap: 10 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt weight="700">{car.make} {car.model} {car.year}</Txt>
               <Txt size={12} weight="700" color={car.status === 'active' ? c.primary : c.gold}>{car.status === 'active' ? t('live') : car.status === 'paused' ? t('paused') : t('underReview')}</Txt>

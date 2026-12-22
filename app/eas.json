@@ -1,0 +1,8 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" }, "env": { "EXPO_PUBLIC_API_URL": "https://api.mishwar.jo" } },
+    "production": { "autoIncrement": true, "env": { "EXPO_PUBLIC_API_URL": "https://api.mishwar.jo" } }
+  },
+  "submit": { "production": { "android": { "track": "internal" } } }
+}

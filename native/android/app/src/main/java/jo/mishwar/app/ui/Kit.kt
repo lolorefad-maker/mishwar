@@ -145,7 +145,7 @@ class Task(private val scope: CoroutineScope) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable fun Flow(gap: Int = 8, content: @Composable FlowRowScope.() -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(gap.dp), verticalArrangement = Arrangement.spacedBy(gap.dp), content = content)
 @Composable fun Card(modifier: Modifier = Modifier, color: Color = P.card, border: Color = P.line, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(24.dp)
     Column(modifier.fillMaxWidth().clip(shape).background(color).border(1.dp, border, shape).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(16.dp), Arrangement.spacedBy(10.dp), content = content)
 }
 @Composable fun Divider() = HorizontalDivider(color = P.line)
@@ -166,8 +166,8 @@ class Task(private val scope: CoroutineScope) {
 enum class Kind { Primary, Ghost, Danger, Dark, Gold }
 @Composable fun Btn(title: String, icon: ImageVector? = null, kind: Kind = Kind.Primary, modifier: Modifier = Modifier, busy: Boolean = false, enabled: Boolean = true, small: Boolean = false, onClick: () -> Unit) {
     val bg = when (kind) { Kind.Primary -> P.primary; Kind.Ghost -> Color.Transparent; Kind.Danger -> P.danger; Kind.Dark -> P.ink; Kind.Gold -> P.gold }
-    val fg = when (kind) { Kind.Ghost -> P.text; Kind.Dark -> P.bg; else -> Color.White }
-    Button(onClick, (if (small) modifier else modifier.fillMaxWidth()).heightIn(min = if (small) 42.dp else 52.dp), enabled && !busy, RoundedCornerShape(14.dp),
+    val fg = when (kind) { Kind.Ghost -> P.text; Kind.Dark -> P.bg; Kind.Primary -> P.onPrimary; else -> P.card }
+    Button(onClick, (if (small) modifier else modifier.fillMaxWidth()).heightIn(min = if (small) 44.dp else 54.dp), enabled && !busy, CircleShape,
         ButtonDefaults.buttonColors(bg, fg, bg.copy(alpha = bg.alpha * 0.45f), fg.copy(alpha = 0.6f)), border = if (kind == Kind.Ghost) BorderStroke(1.dp, P.line) else null, contentPadding = PaddingValues(horizontal = if (small) 14.dp else 18.dp)) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), fg, 2.dp) else Line {
             if (icon != null) Icon(icon, null, Modifier.size(if (small) 16.dp else 18.dp))
@@ -203,12 +203,12 @@ enum class Kind { Primary, Ghost, Danger, Dark, Gold }
 
 // ---------------- Ratings and badges ----------------
 @Composable fun Stars(value: Double, count: Int? = null) = Line(Modifier.clearAndSetSemantics { contentDescription = "%.1f / 5".format(value) }, 3) {
-    if (value == 0.0) Muted("★ —") else { Icon(Icons.Rounded.Star, null, Modifier.size(15.dp), P.gold); Txt("%.1f".format(java.util.Locale.ROOT, value), 14, BOLD); if (count != null) Muted("($count)") }
+    if (value == 0.0) Muted("★ —") else { Icon(Icons.Rounded.Star, null, Modifier.size(15.dp), P.star); Txt("%.1f".format(java.util.Locale.ROOT, value), 14, BOLD); if (count != null) Muted("($count)") }
 }
 @Composable fun Stars(s: Score) = Stars(s.avg, s.count)
 @Composable fun RatingInput(label: String, value: Int, onChange: (Int) -> Unit) = Between {
     Txt(label, modifier = Modifier.weight(1f))
-    Row { for (n in 1..5) IconButton({ onChange(n) }, Modifier.size(38.dp)) { Icon(if (n <= value) Icons.Rounded.Star else Icons.Rounded.StarBorder, "$label $n", tint = P.gold) } }
+    Row { for (n in 1..5) IconButton({ onChange(n) }, Modifier.size(38.dp)) { Icon(if (n <= value) Icons.Rounded.Star else Icons.Rounded.StarBorder, "$label $n", tint = P.star) } }
 }
 @Composable fun Badges(list: List<String>) { if (list.isNotEmpty()) Flow(6) {
     list.forEach { b ->

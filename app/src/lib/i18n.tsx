@@ -118,8 +118,28 @@ export function money(n: number, lang: Lang) {
 
 export function fmtDate(iso: string, lang: Lang) {
   const d = new Date(iso);
-  return d.toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
-    d.toLocaleTimeString(lang === 'ar' ? 'ar-JO' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' +
+    d.toLocaleTimeString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Arabic counts days differently for 1, 2, 3-10 and 11+. */
+export function dayCount(n: number, lang: Lang) {
+  if (lang === 'en') return `${n} ${n === 1 ? 'day' : 'days'}`;
+  return n === 1 ? 'يوم' : n === 2 ? 'يومين' : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? 'أيام' : 'يوم'}`;
+}
+export function carCount(n: number, lang: Lang) {
+  if (lang === 'en') return `${n} ${n === 1 ? 'car' : 'cars'}`;
+  return n === 1 ? 'سيارة وحدة' : n === 2 ? 'سيارتين' : `${n} ${n % 100 >= 3 && n % 100 <= 10 ? 'سيارات' : 'سيارة'}`;
+}
+/** Day and month only, for tight spots. */
+export function fmtShort(iso: string, lang: Lang) {
+  return new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long' });
+}
+export function fmtDay(iso: string, lang: Lang) {
+  return new Date(iso).toLocaleDateString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+export function fmtTime(iso: string, lang: Lang) {
+  return new Date(iso).toLocaleTimeString(lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 
 export const CITY_AR: Record<string, string> = {

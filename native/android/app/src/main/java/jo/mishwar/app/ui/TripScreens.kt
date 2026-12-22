@@ -262,7 +262,7 @@ private val CHARGES = mapOf("extra_km" to T("كيلومترات زايدة", "Ex
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), list, PaddingValues(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(chat.items, { it.id }) { m ->
                     Box(Modifier.fillMaxWidth(), if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
-                        Column(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(20.dp)).background(if (m.mine) P.primary else P.card).combinedClickable(onLongClick = { if (!m.mine) reporting = m.id }, onLongClickLabel = S.report()) {}.padding(12.dp)) { Said(m.body, color = if (m.mine) Color.White else P.text); Txt(date(m.created_at, "HH:mm"), 10, color = if (m.mine) Color.White.copy(alpha = 0.7f) else P.muted) }
+                        Column(Modifier.widthIn(max = 300.dp).clip(RoundedCornerShape(20.dp)).background(if (m.mine) P.primary else P.card).combinedClickable(onLongClick = { if (!m.mine) reporting = m.id }, onLongClickLabel = S.report()) {}.padding(12.dp)) { Said(m.body, color = if (m.mine) P.onPrimary else P.text); Txt(date(m.created_at, "HH:mm"), 10, color = if (m.mine) Color.White.copy(alpha = 0.7f) else P.muted) }
                     }
                 }
             }
@@ -274,7 +274,7 @@ private val CHARGES = mapOf("extra_km" to T("كيلومترات زايدة", "Ex
 }
 @Composable fun Composer(text: String, hint: String, max: Int, onChange: (String) -> Unit, onSend: () -> Unit) = Line(Modifier.fillMaxWidth().background(P.card).padding(10.dp)) {
     OutlinedTextField(text, { onChange(it.take(max)) }, Modifier.weight(1f), placeholder = { Muted(hint, 15) }, shape = RoundedCornerShape(22.dp), maxLines = 4)
-    IconButton(onSend, Modifier.clip(CircleShape).background(P.primary), text.isNotBlank()) { Icon(Icons.AutoMirrored.Rounded.Send, S.send(), tint = Color.White) }
+    IconButton(onSend, Modifier.clip(CircleShape).background(P.primary), text.isNotBlank()) { Icon(Icons.AutoMirrored.Rounded.Send, S.send(), tint = P.onPrimary) }
 }
 
 // ---------------- Photos ----------------

@@ -7,7 +7,14 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { I18nProvider, useI18n } from '../lib/i18n';
-import { useTheme } from '../lib/theme';
+import { useTheme, fontFor } from '../lib/theme';
+import { useFonts } from 'expo-font';
+import { Alexandria_600SemiBold } from '@expo-google-fonts/alexandria/600SemiBold';
+import { Alexandria_700Bold } from '@expo-google-fonts/alexandria/700Bold';
+import { IBMPlexSansArabic_400Regular } from '@expo-google-fonts/ibm-plex-sans-arabic/400Regular';
+import { IBMPlexSansArabic_500Medium } from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
+import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
+import { IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
 import { prefs } from '../lib/api';
 import { Button, Txt } from '../components/ui';
 
@@ -55,7 +62,8 @@ function Shell() {
   const { lang } = useI18n();
   const { loading } = useAuth();
   // Wait for the saved session, so a screen opened from a link or notification does not ask for data signed out.
-  if (loading) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  const [fonts, fontError] = useFonts({ Alexandria_600SemiBold, Alexandria_700Bold, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
+  if (loading || (!fonts && !fontError)) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
   return (
     <AppLock>
       <StatusBar style="auto" />
@@ -63,7 +71,7 @@ function Shell() {
         screenOptions={{
           title: '',
           headerStyle: { backgroundColor: c.bg }, headerTintColor: c.text, headerShadowVisible: false,
-          contentStyle: { backgroundColor: c.bg }, headerTitleStyle: { fontWeight: '700' }, headerBackTitle: lang === 'ar' ? 'رجوع' : 'Back',
+          contentStyle: { backgroundColor: c.bg }, headerTitleStyle: { fontFamily: fontFor('600', true), fontSize: 17 }, headerBackTitle: lang === 'ar' ? 'رجوع' : 'Back',
         }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="car/[id]" options={{ headerShown: false }} />

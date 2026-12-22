@@ -223,7 +223,7 @@ struct ChatScreen: View {
             .sheet(item: $reporting) { ReportSheet(type: "message", id: $0.id) {} }
     }
     private func bubble(_ m: Message) -> some View {
-        VStack(alignment: .leading) { Txt(m.body, 15, .regular, m.mine ? .white : P.text); Txt(date(m.created_at, "HH:mm"), 10, .regular, m.mine ? .white.opacity(0.7) : P.muted) }.padding(12).background(m.mine ? P.primary : P.card, in: RoundedRectangle(cornerRadius: 20))
+        VStack(alignment: .leading) { Txt(m.body, 15, .regular, m.mine ? P.onPrimary : P.text); Txt(date(m.created_at, "HH:mm"), 10, .regular, m.mine ? P.onPrimary.opacity(0.75) : P.muted) }.padding(12).background(m.mine ? P.primary : P.card, in: RoundedRectangle(cornerRadius: 20))
             .contextMenu { if !m.mine { Button(S.report(), systemImage: "flag") { reporting = m } } }.frame(maxWidth: .infinity, alignment: m.mine ? .trailing : .leading)
     }
 }
@@ -232,7 +232,7 @@ struct Composer: View {
     var body: some View {
         HStack(alignment: .bottom) {
             TextField(hint, text: $text, axis: .vertical).lineLimit(1...4).padding(.horizontal, 14).padding(.vertical, 11).background(P.chip, in: RoundedRectangle(cornerRadius: 20)).onChange(of: text) { _, n in if n.count > limit { text = String(n.prefix(limit)) } }
-            Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(.white).frame(width: 44, height: 44).background(P.primary, in: Circle()) }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityLabel(S.send())
+            Button(action: send) { Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(P.onPrimary).frame(width: 44, height: 44).background(P.primary, in: Circle()) }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty).accessibilityLabel(S.send())
         }.padding(10).background(P.card)
     }
 }

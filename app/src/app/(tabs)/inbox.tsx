@@ -1,16 +1,21 @@
 import React, { useCallback, useState } from 'react';
-import { Pressable } from 'react-native';
+import { View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
 import { useTheme, radius } from '../../lib/theme';
-import { useI18n } from '../../lib/i18n';
+import { useI18n, useL, fmtDate } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
 import { Screen, Txt, Row, Empty, Button, H1 } from '../../components/ui';
+import { SignedOut } from '../../components/SignedOut';
+import { PressScale, Rise } from '../../components/motion';
+import { useTabSpace } from '../../components/TabBar';
 
 export default function Inbox() {
   const c = useTheme();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const L = useL();
+  const tabSpace = useTabSpace();
   const { me, reload } = useAuth();
   const [items, setItems] = useState<any[] | null>(null);
   useFocusEffect(useCallback(() => {
@@ -24,21 +29,26 @@ export default function Inbox() {
     catch (e: any) { setAnswered((a) => ({ ...a, [n.id]: e.message })); }
   };
 
-  if (!me) return <Screen><H1>{t('notifications')}</H1><Empty text={t('signInNeeded')} icon="notifications-outline" /><Button title={t('signIn')} onPress={() => router.push('/auth')} /></Screen>;
+  if (!me) return <SignedOut title={t('notifications')} body={L('بنخبرك أول ما يرد المالك أو يقرب موعد الاستلام.', 'We tell you when an owner replies or pick-up is near.')} type="sedan" />;
   return (
-    <Screen>
+    <Screen bottom={tabSpace}>
       <H1>{t('notifications')}</H1>
       {items && !items.length ? <Empty text={t('nothingHere')} icon="notifications-off-outline" /> : null}
-      {items?.map((n) => (
-        <Pressable key={n.id} onPress={() => n.data?.bookingId && router.push(`/trip/${n.data.bookingId}`)}
-          style={{ backgroundColor: c.card, borderRadius: radius.lg, padding: 14, gap: 4, borderWidth: 1, borderColor: n.read_at ? c.line : c.primary }}>
-          <Row><Ionicons name="notifications" size={16} color={c.primary} /><Txt weight="700" style={{ flex: 1 }}>{n.title}</Txt></Row>
-          <Txt size={14} muted>{n.body}</Txt>
-          {n.data?.driverInvite ? (answered[n.id] ? <Txt size={13} color={c.primary}>{answered[n.id]}</Txt> : (
-            <Row><Button small title={t('accept')} onPress={() => answer(n, true)} /><Button small variant="ghost" title={t('decline')} onPress={() => answer(n, false)} /></Row>
-          )) : null}
-          <Txt size={11} muted>{n.created_at}</Txt>
-        </Pressable>
+      {items?.map((n, i) => (
+        <Rise key={n.id} index={i}>
+          <PressScale onPress={() => n.data?.bookingId && router.push(`/trip/${n.data.bookingId}`)}
+            style={{ flexDirection: 'row', gap: 14, backgroundColor: n.read_at ? c.card : c.primarySoft, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: c.line }}>
+            <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: n.read_at ? c.chip : c.primary, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="notifications" size={18} color={n.read_at ? c.muted : c.onPrimary} /></View>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt weight="700" size={16}>{n.title}</Txt>
+              <Txt size={14} muted>{n.body}</Txt>
+              {n.data?.driverInvite ? (answered[n.id] ? <Txt size={14} color={c.primary}>{answered[n.id]}</Txt> : (
+                <Row style={{ paddingVertical: 6 }}><Button small title={t('accept')} onPress={() => answer(n, true)} /><Button small variant="ghost" title={t('decline')} onPress={() => answer(n, false)} /></Row>
+              )) : null}
+              <Txt size={12} muted>{fmtDate(/Z$|[+-]\d\d:?\d\d$/.test(n.created_at) ? n.created_at : `${n.created_at.replace(' ', 'T')}Z`, lang)}</Txt>
+            </View>
+          </PressScale>
+        </Rise>
       ))}
     </Screen>
   );

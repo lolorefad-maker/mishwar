@@ -43,7 +43,7 @@ export default function Security() {
       </Card>
 
       <Card>
-        <H2>🔐 {t('twoFactor')}</H2>
+        <H2>{t('twoFactor')}</H2>
         <Txt size={13} muted>{lang === 'ar' ? 'حتى لو حدا عرف كلمة السر، ما بيقدر يدخل بدون الرمز من جوالك.' : 'Even if someone learns your password, they cannot sign in without the code on your phone.'}</Txt>
         {me?.user.mfaEnabled ? (
           <>

@@ -21,7 +21,7 @@ export function CarMap({ cars, selected, onSelect, height = 420 }: Props) {
         {pins.map((p) => (
           <Marker key={`${p.id}${p.id === selected}`} coordinate={{ latitude: p.lat!, longitude: p.lng! }} onPress={() => onSelect(p.id)} accessibilityLabel={`${p.make} ${p.model}`}>
             <View style={{ backgroundColor: p.id === selected ? c.primary : c.card, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: c.line }}>
-              <Txt size={13} weight="800" color={p.id === selected ? '#fff' : c.text}>{p.priceDay}</Txt>
+              <Txt size={13} weight="800" color={p.id === selected ? c.onPrimary : c.text}>{p.priceDay}</Txt>
             </View>
           </Marker>
         ))}

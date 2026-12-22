@@ -1,62 +1,67 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewProps, ViewStyle, StyleProp,
+  ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewProps, ViewStyle, StyleProp,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { useTheme, radius } from '../lib/theme';
+import { useTheme, radius, fontFor } from '../lib/theme';
+import { PressScale } from './motion';
 import { useI18n, Key } from '../lib/i18n';
 
-export function Screen({ children, scroll = true, padded = true, edges }: { children: React.ReactNode; scroll?: boolean; padded?: boolean; edges?: ('top' | 'bottom')[] }) {
+export function Screen({ children, scroll = true, padded = true, edges, bottom = 48, footer }: { children: React.ReactNode; scroll?: boolean; padded?: boolean; bottom?: number; footer?: React.ReactNode; edges?: ('top' | 'bottom')[] }) {
   const c = useTheme();
   const { isRTL } = useI18n();
-  const inner = padded ? { padding: 16, gap: 14 } : null;
+  const inner = padded ? { padding: 20, gap: 16, width: '100%' as const, maxWidth: 680, alignSelf: 'center' as const } : null;
   return (
     <SafeAreaView edges={edges ?? ['top']} style={{ flex: 1, backgroundColor: c.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
       {scroll
-        ? <ScrollView contentContainerStyle={[inner, { paddingBottom: 48 }]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+        ? <ScrollView contentContainerStyle={[inner, { paddingBottom: bottom }]} keyboardShouldPersistTaps="handled">{children}</ScrollView>
         : <View style={[{ flex: 1 }, inner]}>{children}</View>}
+      {footer}
     </SafeAreaView>
   );
 }
 
-type TxtProps = TextProps & { size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; muted?: boolean; center?: boolean };
-export function Txt({ size = 15, weight = '400', color, muted, center, style, ...p }: TxtProps) {
+type TxtProps = TextProps & { size?: number; weight?: '400' | '500' | '600' | '700' | '800'; color?: string; muted?: boolean; center?: boolean; display?: boolean };
+/** Start of the line by app language, not by the words in it: "Toyota" and "250" sit on the right in Arabic. Native 'left' already means start. */
+export const startAlign = (isRTL: boolean) => (Platform.OS === 'web' && isRTL ? 'right' : 'left') as 'left' | 'right';
+export function Txt({ size = 15, weight = '400', color, muted, center, display, style, ...p }: TxtProps) {
   const c = useTheme();
-  return <Text {...p} style={[{ fontSize: size, fontWeight: weight, color: color || (muted ? c.muted : c.text), textAlign: center ? 'center' : 'auto', lineHeight: size * 1.45 }, style]} />;
+  const { isRTL } = useI18n();
+  return <Text {...p} style={[{ fontSize: size, fontFamily: fontFor(weight, display), color: color || (muted ? c.muted : c.text), textAlign: center ? 'center' : startAlign(isRTL), lineHeight: Math.round(size * (size >= 22 ? 1.35 : 1.5)) }, style]} />;
 }
 
-export function H1({ children }: { children: React.ReactNode }) { return <Txt size={26} weight="800">{children}</Txt>; }
-export function H2({ children }: { children: React.ReactNode }) { return <Txt size={18} weight="700">{children}</Txt>; }
+export function H1({ children }: { children: React.ReactNode }) { return <Txt size={30} weight="800" accessibilityRole="header">{children}</Txt>; }
+export function H2({ children }: { children: React.ReactNode }) { return <Txt size={19} weight="700" display accessibilityRole="header">{children}</Txt>; }
 
 export function Row({ style, ...p }: ViewProps) { return <View {...p} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]} />; }
 
 export function Card({ style, ...p }: ViewProps) {
   const c = useTheme();
-  return <View {...p} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 16, gap: 10, borderWidth: StyleSheet.hairlineWidth, borderColor: c.line }, style]} />;
+  return <View {...p} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 18, gap: 12, borderWidth: 1, borderColor: c.line }, style]} />;
 }
 
 type BtnProps = { title: string; onPress?: () => void | Promise<void>; variant?: 'primary' | 'ghost' | 'danger' | 'dark' | 'gold'; icon?: keyof typeof Ionicons.glyphMap; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
 export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style, small }: BtnProps) {
   const c = useTheme();
   const bg = { primary: c.primary, ghost: 'transparent', danger: c.danger, dark: c.ink, gold: c.gold }[variant];
-  const fg = variant === 'ghost' ? c.text : variant === 'dark' ? c.bg : '#fff';
+  const fg = variant === 'ghost' ? c.text : variant === 'dark' ? c.bg : variant === 'primary' ? c.onPrimary : c.card;
   return (
-    <Pressable
-      accessibilityRole="button"
-      disabled={disabled || loading}
+    <PressScale
+      disabled={disabled || loading} accessibilityLabel={title} accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       onPress={async () => { Haptics.selectionAsync().catch(() => {}); await onPress?.(); }}
-      style={({ pressed }) => [{
-        backgroundColor: bg, borderRadius: radius.md, paddingVertical: small ? 9 : 14, paddingHorizontal: small ? 14 : 18,
-        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+      containerStyle={style}
+      style={{
+        backgroundColor: bg, borderRadius: radius.pill, minHeight: small ? 44 : 54, paddingHorizontal: small ? 16 : 24,
+        flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.42 : 1,
         borderWidth: variant === 'ghost' ? 1 : 0, borderColor: c.line,
-      }, style]}>
+      }}>
       {loading ? <ActivityIndicator color={fg} /> : <>
         {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
-        <Text style={{ color: fg, fontWeight: '700', fontSize: small ? 14 : 16 }}>{title}</Text>
+        <Text style={{ color: fg, fontFamily: fontFor('700'), fontSize: small ? 14 : 16, lineHeight: small ? 21 : 24 }}>{title}</Text>
       </>}
-    </Pressable>
+    </PressScale>
   );
 }
 
@@ -64,9 +69,9 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
   const c = useTheme();
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: active }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 999, backgroundColor: active ? c.ink : c.chip }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: active ? c.ink : c.line, backgroundColor: active ? c.ink : c.card }}>
       {icon ? <Ionicons name={icon} size={14} color={active ? c.bg : c.text} /> : null}
-      <Text style={{ color: active ? c.bg : c.text, fontWeight: '600', fontSize: 13 }}>{label}</Text>
+      <Text style={{ color: active ? c.bg : c.text, fontFamily: fontFor('600'), fontSize: 14, lineHeight: 21 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -77,11 +82,13 @@ export function Chips({ children }: { children: React.ReactNode }) {
 
 export function Field({ label, error, hint, ...p }: TextInputProps & { label: string; error?: string; hint?: string }) {
   const c = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ gap: 6 }}>
-      <Txt size={13} weight="600" muted>{label}</Txt>
-      <TextInput placeholderTextColor={c.muted} {...p}
-        style={[{ backgroundColor: c.card, borderWidth: 1, borderColor: error ? c.danger : c.line, borderRadius: radius.md, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16, color: c.text, textAlign: 'auto' }, p.multiline ? { minHeight: 90, textAlignVertical: 'top' } : null, p.style]} />
+      <Txt size={14} weight="600">{label}</Txt>
+      <TextInput placeholderTextColor={c.muted} accessibilityLabel={label} {...p}
+        onFocus={(e) => { setFocused(true); p.onFocus?.(e); }} onBlur={(e) => { setFocused(false); p.onBlur?.(e); }}
+        style={[{ backgroundColor: c.card, borderWidth: 1.5, borderColor: error ? c.danger : focused ? c.primary : c.line, borderRadius: radius.md, paddingHorizontal: 16, minHeight: 54, paddingVertical: 12, fontSize: 16, fontFamily: fontFor('400'), outlineWidth: 0, color: c.text, textAlign: 'auto' }, p.multiline ? { minHeight: 90, textAlignVertical: 'top' } : null, p.style]} />
       {error ? <Txt size={12} color={c.danger}>{error}</Txt> : hint ? <Txt size={12} muted>{hint}</Txt> : null}
     </View>
   );
@@ -90,7 +97,7 @@ export function Field({ label, error, hint, ...p }: TextInputProps & { label: st
 export function Stars({ value, size = 14, count }: { value: number; size?: number; count?: number }) {
   const c = useTheme();
   if (!value) return <Txt size={size - 1} muted>★ —</Txt>;
-  return <Row style={{ gap: 3 }}><Ionicons name="star" size={size} color={c.gold} /><Txt size={size} weight="700">{value.toFixed(1)}</Txt>{count != null ? <Txt size={size - 1} muted>({count})</Txt> : null}</Row>;
+  return <Row style={{ gap: 3 }}><Ionicons name="star" size={size} color={c.star} /><Txt size={size} weight="700">{value.toFixed(1)}</Txt>{count != null ? <Txt size={size - 1} muted>({count})</Txt> : null}</Row>;
 }
 
 export function RatingInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
@@ -100,7 +107,7 @@ export function RatingInput({ value, onChange, label }: { value: number; onChang
       <Txt>{label}</Txt>
       <Row style={{ gap: 4 }}>{[1, 2, 3, 4, 5].map((n) => (
         <Pressable key={n} onPress={() => onChange(n)} accessibilityLabel={`${n}`} hitSlop={6}>
-          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={26} color={c.gold} />
+          <Ionicons name={n <= value ? 'star' : 'star-outline'} size={30} color={c.star} />
         </Pressable>))}
       </Row>
     </Row>
@@ -132,7 +139,7 @@ export function StatusPill({ status }: { status: string }) {
 
 export function Empty({ text, icon = 'car-outline' }: { text: string; icon?: keyof typeof Ionicons.glyphMap }) {
   const c = useTheme();
-  return <View style={{ alignItems: 'center', padding: 32, gap: 10 }}><Ionicons name={icon} size={44} color={c.muted} /><Txt muted center>{text}</Txt></View>;
+  return <View style={{ alignItems: 'center', padding: 32, gap: 10 }}><Ionicons name={icon} size={40} color={c.muted} /><Txt muted center>{text}</Txt></View>;
 }
 
 export function ErrorBox({ text }: { text?: string | null }) {
@@ -150,8 +157,8 @@ export function ListItem({ icon, title, subtitle, onPress, danger, right }: { ic
   const c = useTheme();
   const { isRTL } = useI18n();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, opacity: pressed ? 0.6 : 1 })}>
-      <View style={{ width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c.dangerSoft : c.chip }}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, minHeight: 56, opacity: pressed ? 0.6 : 1 })}>
+      <View style={{ width: 42, height: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: danger ? c.dangerSoft : c.chip }}>
         <Ionicons name={icon} size={18} color={danger ? c.danger : c.text} />
       </View>
       <View style={{ flex: 1 }}>
@@ -167,4 +174,25 @@ export function Divider() { const c = useTheme(); return <View style={{ height: 
 
 export function PriceRow({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
   return <Row style={{ justifyContent: 'space-between' }}><Txt weight={bold ? '700' : '400'} muted={!bold}>{label}</Txt><Txt weight={bold ? '800' : '600'} size={bold ? 17 : 15}>{value}</Txt></Row>;
+}
+
+/** Section heading with an optional action on the far side. */
+export function Section({ title, action, onAction, children }: { title: string; action?: string; onAction?: () => void; children: React.ReactNode }) {
+  const c = useTheme();
+  return (
+    <View style={{ gap: 12 }}>
+      <Row style={{ justifyContent: 'space-between' }}><H2>{title}</H2>{action ? <Txt weight="600" color={c.primary} accessibilityRole="button" onPress={onAction}>{action}</Txt> : null}</Row>
+      {children}
+    </View>
+  );
+}
+
+/** One label/value line inside a card. */
+export function Info({ label, value }: { label: string; value: string }) {
+  return <Row style={{ justifyContent: 'space-between', gap: 16 }}><Txt muted>{label}</Txt><Txt weight="700" style={{ flexShrink: 1 }}>{value}</Txt></Row>;
+}
+
+export function Avatar({ name, size = 48 }: { name: string; size?: number }) {
+  const c = useTheme();
+  return <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.primarySoft, alignItems: 'center', justifyContent: 'center' }}><Txt size={size * 0.4} weight="800" color={c.primary}>{name[0]}</Txt></View>;
 }

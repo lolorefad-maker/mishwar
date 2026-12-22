@@ -93,7 +93,7 @@ struct ProfileScreen: View {
     }
     private func header(_ me: Me) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) { Initial(name: me.user.name, size: 58, back: P.primary, front: .white); VStack(alignment: .leading) { Txt(me.user.name, 20, .heavy, .white); Txt(me.user.email ?? "", 13, .regular, .white.opacity(0.75)) } }
+            HStack(spacing: 12) { Initial(name: me.user.name, size: 58, back: P.primary, front: P.onPrimary); VStack(alignment: .leading) { Txt(me.user.name, 20, .heavy, .white); Txt(me.user.email ?? "", 13, .regular, .white.opacity(0.75)) } }
             HStack { VStack(alignment: .leading) { Txt("\(S.asHost()) ★ \(number(me.asHost.avg)) (\(me.asHost.count))", 13, .regular, .white); Txt("\(S.asRenter()) ★ \(number(me.asGuest.avg)) (\(me.asGuest.count))", 13, .regular, .white) }; Spacer(); Txt("⭐ \(me.user.points) \(S.points())", 13, .heavy, .white).padding(.horizontal, 12).padding(.vertical, 6).background(P.gold, in: Capsule()) }
             Badges(me.badges); Button { nav.go(.user(me.user.id)) } label: { Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 13, .bold, .white).padding(.vertical, 6) }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(18).background(P.hero, in: RoundedRectangle(cornerRadius: 28))
@@ -174,7 +174,7 @@ struct RewardsScreen: View {
             }
             Card {
                 H2(L("ادعُ أصحابك", "Invite friends")); Txt(L("صاحبك بياخذ \(r.reward) د.أ عند التسجيل، وأنت \(r.reward) د.أ بعد أول رحلة إله.", "They get \(r.reward) JOD at sign-up. You get \(r.reward) JOD after their first trip.")); Txt(r.code, 24, .heavy).textSelection(.enabled).frame(maxWidth: .infinity)
-                ShareLink(item: L("جرّب مشوار لتأجير السيارات. استخدم كودي \(r.code) وبتاخذ \(r.reward) د.أ رصيد.", "Try Mishwar car sharing. Use my code \(r.code) for \(r.reward) JOD credit.")) { Label(L("مشاركة الكود", "Share code"), systemImage: "square.and.arrow.up").font(.system(size: 16, weight: .bold)).foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 52).background(P.primary, in: RoundedRectangle(cornerRadius: 14)) }
+                ShareLink(item: L("جرّب مشوار لتأجير السيارات. استخدم كودي \(r.code) وبتاخذ \(r.reward) د.أ رصيد.", "Try Mishwar car sharing. Use my code \(r.code) for \(r.reward) JOD credit.")) { Label(L("مشاركة الكود", "Share code"), systemImage: "square.and.arrow.up").font(.system(size: 16, weight: .bold)).foregroundStyle(P.onPrimary).frame(maxWidth: .infinity, minHeight: 52).background(P.primary, in: RoundedRectangle(cornerRadius: 14)) }
                 Centered(L("سجّلوا \(r.joined) · كملوا رحلة \(r.rewarded)", "\(r.joined) joined · \(r.rewarded) finished a trip"))
             }
         }.load($referral, $problem, id: 0) { try await session.api.get("/v1/users/me/referral") }

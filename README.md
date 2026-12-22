@@ -101,4 +101,4 @@ cd mishwar/app; npm install; npx expo start                  # امسح الـ Q
 3. **مزوّد التحقق:** حالياً بالوضع التجريبي بيوافق تلقائياً (`DEMO_AUTO_KYC`). للإنتاج: `DEMO=false` واربط Veriff/Persona/Sumsub أو المراجعة اليدوية بلوحة الإدارة.
 4. **أرقام الطوارئ والدعم** بـ `server/src/routes/bookings.js` (المساعدة على الطريق والدعم أرقام وهمية — غيّرها).
 5. **السيرفر:** `NODE_ENV=production`، `JWT_SECRET`، `MASTER_KEY` (32 بايت base64) من secret store، HTTPS، `EXPO_PUBLIC_API_URL`، نسخ احتياطي للـ DB (أو انقلها لـ Postgres).
-6. **البناء:** `npx eas-cli@latest build -p ios` ثم `eas submit`. عدّل `bundleIdentifier` و Apple Team.
+6. **النشر:** الخطوات كاملة بـ [STORES.md](STORES.md). **البناء:** `npx eas-cli@latest build -p ios` ثم `eas submit`. عدّل `bundleIdentifier` و Apple Team.

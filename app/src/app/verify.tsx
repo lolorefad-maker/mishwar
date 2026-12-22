@@ -75,8 +75,8 @@ export default function Verify() {
             style={{ width: '47%', aspectRatio: 1.4, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 2, borderStyle: docs[k] ? 'solid' : 'dashed', borderColor: docs[k] ? c.primary : c.line, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
             {docs[k] ? <Image source={{ uri: docs[k] }} style={{ position: 'absolute', width: '100%', height: '100%' }} /> : null}
             <View style={{ backgroundColor: docs[k] ? 'rgba(0,0,0,0.55)' : 'transparent', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              <Ionicons name={docs[k] ? 'checkmark-circle' : k === 'selfie' ? 'happy-outline' : 'camera-outline'} size={18} color={docs[k] ? '#fff' : c.primary} />
-              <Txt size={13} weight="700" color={docs[k] ? '#fff' : c.text}>{t(k)}</Txt>
+              <Ionicons name={docs[k] ? 'checkmark-circle' : k === 'selfie' ? 'happy-outline' : 'camera-outline'} size={18} color={docs[k] ? c.onPrimary : c.primary} />
+              <Txt size={13} weight="700" color={docs[k] ? c.onPrimary : c.text}>{t(k)}</Txt>
             </View>
           </Pressable>
         ))}

@@ -1,26 +1,26 @@
 import SwiftUI
 
 // ---------------- Colours, the same in every Mishwar app ----------------
-private func pair(_ light: UInt32, _ dark: UInt32) -> Color {
+func pair(_ light: UInt32, _ dark: UInt32) -> Color {
     func ui(_ v: UInt32) -> UIColor { UIColor(red: CGFloat(v >> 16 & 255) / 255, green: CGFloat(v >> 8 & 255) / 255, blue: CGFloat(v & 255) / 255, alpha: 1) }
     return Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? ui(dark) : ui(light) })
 }
 enum P {
-    static let bg = pair(0xF6F5F1, 0x0A0F1A), card = pair(0xFFFFFF, 0x121A28), ink = pair(0x0B1220, 0xF5F5F0), text = pair(0x141A26, 0xECEDEE), muted = pair(0x6B7280, 0x9AA3B2), line = pair(0xE7E4DC, 0x1F2A3C)
-    static let primary = pair(0x0E9F6E, 0x19C08A), primarySoft = pair(0xE3F5EC, 0x0F2E25), gold = pair(0xC9A227, 0xE3BF4A), goldSoft = pair(0xFBF3D9, 0x2B2412), danger = pair(0xD92D20, 0xF97066), dangerSoft = pair(0xFDECEA, 0x3A1513)
-    static let info = pair(0x2563EB, 0x60A5FA), chip = pair(0xEFEDE6, 0x1A2436), hero1 = pair(0x0B1220, 0x05080F), hero2 = pair(0x123A2E, 0x0F3328), heart = pair(0xFF5A5F, 0xFF5A5F), goldDeep = pair(0x8A6A12, 0x8A6A12)
+    static let bg = pair(0xF5F3EE, 0x07090D), card = pair(0xFFFFFF, 0x10141B), ink = pair(0x0A0E14, 0xF4F2EC), text = pair(0x12161D, 0xECEDEE), muted = pair(0x5E6572, 0x9BA3B0), line = pair(0xE5E1D8, 0x202733)
+    static let primary = pair(0x077A56, 0x35D19A), onPrimary = pair(0xFFFFFF, 0x04150E), primarySoft = pair(0xDDF2E8, 0x0D2B22), gold = pair(0x8A6610, 0xE9C35A), star = pair(0xD99A17, 0xF0BE4B), goldSoft = pair(0xFAF0D2, 0x2A2210), danger = pair(0xC4281C, 0xFF8A7E), dangerSoft = pair(0xFCEAE7, 0x371614)
+    static let info = pair(0x1D5BD6, 0x7DB0FF), chip = pair(0xEBE8E0, 0x1A202B), hero1 = pair(0x070B12, 0x05070B), hero2 = pair(0x2B2A4A, 0x211F3A), heart = pair(0xFF5A5F, 0xFF5A5F), goldDeep = pair(0x7A590C, 0x7A590C)
     static let hero = LinearGradient(colors: [hero1, hero2], startPoint: .topLeading, endPoint: .bottomTrailing)
     static func car(_ type: String) -> LinearGradient {
         let c: (UInt32, UInt32)
         switch type {
-        case "economy": c = (0x0E9F6E, 0x0B5D46)
-        case "suv": c = (0x7C5C2E, 0x2B1E0C)
-        case "luxury": c = (0x1A1A1A, 0x4A3B12)
-        case "van": c = (0x3B4A6B, 0x101828)
-        case "pickup": c = (0x5B4636, 0x1C140E)
-        case "electric": c = (0x0EA5A4, 0x0B3B4A)
-        case "sports": c = (0xB42318, 0x3A0A06)
-        default: c = (0x1F3A5F, 0x0B1220)
+        case "economy": c = (0x0B2B26, 0x1B6B57)
+        case "suv": c = (0x22170E, 0x8A5A2B)
+        case "luxury": c = (0x0B0B0D, 0x3A3122)
+        case "van": c = (0x131A2B, 0x4C5F8C)
+        case "pickup": c = (0x1E130D, 0x7A4B32)
+        case "electric": c = (0x06242C, 0x0E7C86)
+        case "sports": c = (0x1F0708, 0x9A2A21)
+        default: c = (0x0C1730, 0x33508A)
         }
         return LinearGradient(colors: [pair(c.0, c.0), pair(c.1, c.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
     }
@@ -162,14 +162,14 @@ struct Btn: View {
     @Environment(\.isEnabled) private var enabled
     init(_ title: String, icon: String? = nil, kind: Kind = .primary, small: Bool = false, busy: Bool = false, action: @escaping () -> Void) { self.title = title; self.icon = icon; self.kind = kind; self.small = small; self.busy = busy; self.action = action }
     private var back: Color { switch kind { case .primary: return P.primary; case .ghost: return .clear; case .danger: return P.danger; case .dark: return P.ink; case .gold: return P.gold } }
-    private var front: Color { switch kind { case .ghost: return P.text; case .dark: return P.bg; default: return .white } }
+    private var front: Color { switch kind { case .ghost: return P.text; case .dark: return P.bg; case .primary: return P.onPrimary; default: return P.card } }
     var body: some View {
         Button { if !busy { action() } } label: {
             HStack(spacing: 8) {
                 if busy { ProgressView().tint(front) } else { if let icon { Image(systemName: icon) }; Text(verbatim: title).lineLimit(1) }
             }
-            .font(.system(size: small ? 14 : 16, weight: .bold)).foregroundStyle(front).padding(.horizontal, small ? 14 : 18).frame(maxWidth: small ? nil : .infinity, minHeight: small ? 44 : 52)
-            .background(back, in: RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(kind == .ghost ? P.line : .clear)).opacity(enabled ? 1 : 0.45)
+            .font(.system(size: small ? 14 : 16, weight: .bold)).foregroundStyle(front).padding(.horizontal, small ? 14 : 18).frame(maxWidth: small ? nil : .infinity, minHeight: small ? 44 : 54)
+            .background(back, in: Capsule()).overlay(Capsule().stroke(kind == .ghost ? P.line : .clear)).opacity(enabled ? 1 : 0.45)
         }
         .buttonStyle(.plain)
     }
@@ -227,13 +227,13 @@ struct Stars: View {
     init(_ value: Double, _ count: Int? = nil) { self.value = value; self.count = count }
     init(_ s: Score) { value = s.avg; count = s.count }
     var body: some View {
-        HStack(spacing: 3) { if value == 0 { Muted("★ —") } else { Image(systemName: "star.fill").font(.system(size: 12)).foregroundStyle(P.gold); Txt(String(format: "%.1f", value), 14, .bold); if let count { Muted("(\(count))") } } }
+        HStack(spacing: 3) { if value == 0 { Muted("★ —") } else { Image(systemName: "star.fill").font(.system(size: 12)).foregroundStyle(P.star); Txt(String(format: "%.1f", value), 14, .bold); if let count { Muted("(\(count))") } } }
             .accessibilityElement(children: .ignore).accessibilityLabel(String(format: "%.1f / 5", value))
     }
 }
 struct RatingInput: View {
     let label: String; @Binding var value: Int
-    var body: some View { HStack { Txt(label); Spacer(); ForEach(1...5, id: \.self) { n in Button { value = n } label: { Image(systemName: n <= value ? "star.fill" : "star").font(.system(size: 22)).foregroundStyle(P.gold).frame(width: 40, height: 44) }.buttonStyle(.plain).accessibilityLabel("\(label) \(n)") } } }
+    var body: some View { HStack { Txt(label); Spacer(); ForEach(1...5, id: \.self) { n in Button { value = n } label: { Image(systemName: n <= value ? "star.fill" : "star").font(.system(size: 22)).foregroundStyle(P.star).frame(width: 40, height: 44) }.buttonStyle(.plain).accessibilityLabel("\(label) \(n)") } } }
 }
 struct Badges: View {
     let list: [String]

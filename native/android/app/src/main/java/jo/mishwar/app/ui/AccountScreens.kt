@@ -121,7 +121,7 @@ import java.io.File
     val u = me.user; val white = Color.White
     Page(Modifier.statusBarsPadding()) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(P.hero1, P.hero2))).padding(18.dp), Arrangement.spacedBy(10.dp)) {
-            Line(gap = 12) { Initial(u.name, 58, P.primary, white); Column { Txt(u.name, 20, HEAVY, white); Txt(u.email ?: "", 13, color = white.copy(alpha = 0.75f)) } }
+            Line(gap = 12) { Initial(u.name, 58, P.primary, P.onPrimary); Column { Txt(u.name, 20, HEAVY, white); Txt(u.email ?: "", 13, color = white.copy(alpha = 0.75f)) } }
             Between { Txt("${S.asHost()} ★ ${me.asHost.avg} (${me.asHost.count})", 13, color = white); Txt("${S.asRenter()} ★ ${me.asGuest.avg} (${me.asGuest.count})", 13, color = white); Box(Modifier.clip(CircleShape).background(P.gold).padding(horizontal = 12.dp, vertical = 6.dp)) { Txt("⭐ ${u.points} ${S.points()}", 13, HEAVY, white) } }
             Badges(me.badges); Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 13, BOLD, white, Modifier.clickable { nav.navigate("user/${u.id}") }.padding(vertical = 4.dp))
         }

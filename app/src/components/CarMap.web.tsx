@@ -20,7 +20,7 @@ export function CarMap({ cars, selected, onSelect, height = 420 }: Props) {
       {w ? pins.map((p) => (
         <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.make} ${p.model}, ${p.priceDay} JOD`} onPress={() => onSelect(p.id)}
           style={{ position: 'absolute', left: x(p.lng!), top: y(p.lat!), zIndex: p.id === selected ? 2 : 1, backgroundColor: p.id === selected ? c.primary : c.card, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: c.line }}>
-          <Txt size={13} weight="800" color={p.id === selected ? '#fff' : c.text}>{p.priceDay}</Txt>
+          <Txt size={13} weight="800" color={p.id === selected ? c.onPrimary : c.text}>{p.priceDay}</Txt>
         </Pressable>
       )) : null}
     </View>

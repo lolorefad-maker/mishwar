@@ -3,10 +3,11 @@ import { Pressable, Switch, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
-import { useTheme, radius } from '../../lib/theme';
-import { useI18n, useL, money, fmtDate, Key } from '../../lib/i18n';
+import { useTheme } from '../../lib/theme';
+import { useI18n, useL, money, fmtDate, dayCount, Key } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
-import { Screen, Txt, Row, Card, Button, Field, ErrorBox, H2, PriceRow, Divider } from '../../components/ui';
+import { Screen, Txt, Row, Card, Button, Field, ErrorBox, H2, PriceRow, Divider, Loading, Info } from '../../components/ui';
+import { CarHero } from '../../components/CarCard';
 import { TripDates, defaultTrip, tripEnd, TripWindow } from '../../components/TripDates';
 
 type Quote = { days: number; subtotal: number; discount: number; serviceFee: number; insuranceFee: number; deductible: number; deliveryFee: number; extrasFee: number; promoDiscount: number; promoCode: string | null; creditUsed: number; averageDay: number; total: number; deposit: number };
@@ -52,24 +53,32 @@ export default function Book() {
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); }
   };
 
-  if (!car) return <Screen><Txt muted>…</Txt></Screen>;
+  if (!car) return <Loading />;
+  const footer = (
+    <Row style={{ padding: 14, paddingHorizontal: 20, gap: 16, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.card }}>
+      <View style={{ flexShrink: 0 }}><Txt size={13} muted>{t('total')} · {dayCount(trip.days, lang)}</Txt><Txt size={22} weight="800">{quote ? money(quote.total, lang) : '…'}</Txt></View>
+      <Button title={car.instantBook ? t('bookNow') : t('requestBook')} loading={busy} disabled={!available || (delivery && address.length < 5)} onPress={submit} style={{ flex: 1 }} />
+    </Row>
+  );
   return (
-    <Screen edges={['bottom']}>
+    <Screen edges={['bottom']} bottom={24} footer={footer}>
       <Stack.Screen options={{ title: `${car.make} ${car.model}` }} />
-      <Card><TripDates value={trip} onChange={setTrip} />
-        <Txt size={13} muted>→ {fmtDate(tripEnd(trip).toISOString(), lang)}</Txt>
+      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}><CarHero car={car} height={150} /></Card>
+      <TripDates value={trip} onChange={setTrip} />
+      <Card style={{ gap: 6 }}>
+        <Info label={L('التسليم', 'Return')} value={fmtDate(tripEnd(trip).toISOString(), lang)} />
         {!available ? <Txt color={c.danger} weight="600">{problem || L('السيارة محجوزة بهالفترة، جرّب تواريخ ثانية.', 'Booked for these dates — try other dates.')}</Txt> : null}
       </Card>
 
       <H2>{t('protection')}</H2>
       {PLANS.map(([p, perDay, ded]) => (
         <Pressable key={p} onPress={() => setPlan(p)} accessibilityRole="radio" accessibilityState={{ checked: plan === p }}
-          style={{ borderRadius: radius.lg, borderWidth: 2, borderColor: plan === p ? c.primary : c.line, backgroundColor: c.card, padding: 14, gap: 4 }}>
+          style={{ borderRadius: 20, borderWidth: 2, borderColor: plan === p ? c.primary : c.line, backgroundColor: plan === p ? c.primarySoft : c.card, padding: 16, gap: 4 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Row><Ionicons name={plan === p ? 'radio-button-on' : 'radio-button-off'} size={20} color={plan === p ? c.primary : c.muted} /><Txt weight="700">{t(p as Key)}</Txt></Row>
             <Txt weight="700">{perDay ? `${money(perDay, lang)}${t('perDay')}` : (lang === 'ar' ? 'مجاني' : 'Free')}</Txt>
           </Row>
-          <Txt size={13} muted>{t('deductible')}: {money(ded, lang)}{p === 'premium' ? ' ✨' : ''}</Txt>
+          <Txt size={13} muted>{t('deductible')}: {money(ded, lang)}</Txt>
         </Pressable>
       ))}
 
@@ -127,7 +136,6 @@ export default function Book() {
       ) : null}
 
       <ErrorBox text={err} />
-      <Button title={car.instantBook ? t('bookNow') : t('requestBook')} icon="shield-checkmark" loading={busy} disabled={!available || (delivery && address.length < 5)} onPress={submit} />
       <Txt size={12} muted center>{lang === 'ar' ? 'ما رح ينخصم إشي قبل ما توقّع العقد وتأكد الدفع.' : "You won't be charged until you sign the agreement and confirm payment."}</Txt>
     </Screen>
   );

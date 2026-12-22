@@ -46,7 +46,7 @@ export default function Chat() {
           renderItem={({ item }) => (
             <Pressable onLongPress={() => !item.mine && setReportId(item.id)}
               style={{ alignSelf: item.mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: item.mine ? c.primary : c.card, borderRadius: radius.lg, padding: 12, borderWidth: item.mine ? 0 : 1, borderColor: c.line }}>
-              <Txt color={item.mine ? '#fff' : undefined}>{item.body}</Txt>
+              <Txt color={item.mine ? c.onPrimary : undefined}>{item.body}</Txt>
               <Txt size={10} color={item.mine ? 'rgba(255,255,255,0.7)' : c.muted}>{new Date(item.created_at.replace(' ', 'T') + (item.created_at.includes('Z') ? '' : 'Z')).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</Txt>
             </Pressable>
           )} />
@@ -55,7 +55,7 @@ export default function Chat() {
           <TextInput value={text} onChangeText={setText} placeholder={t('typeMessage')} placeholderTextColor={c.muted} maxLength={1000} multiline
             style={{ flex: 1, color: c.text, backgroundColor: c.chip, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16, maxHeight: 120, textAlign: 'auto' }} />
           <Pressable onPress={send} accessibilityLabel={t('send')} style={{ backgroundColor: c.primary, borderRadius: 22, padding: 11 }}>
-            <Ionicons name="send" size={20} color="#fff" style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }} />
+            <Ionicons name="send" size={20} color={c.onPrimary} style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }} />
           </Pressable>
         </Row>
       </KeyboardAvoidingView>

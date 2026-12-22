@@ -4,10 +4,11 @@ import { router } from 'expo-router';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { api } from '../lib/api';
-import { useTheme } from '../lib/theme';
+import { useTheme, night } from '../lib/theme';
 import { useI18n } from '../lib/i18n';
 import { useAuth } from '../lib/auth';
 import { Screen, Txt, Row, Button, Field, ErrorBox, H1 } from '../components/ui';
+import { DuskScene } from '../components/DuskScene';
 
 export default function Auth() {
   const c = useTheme();
@@ -54,7 +55,7 @@ export default function Auth() {
   if (mfaToken) {
     return (
       <Screen edges={['bottom']}>
-        <H1>🔐 {t('twoFactor')}</H1>
+        <H1>{t('twoFactor')}</H1>
         <Field label={t('mfaCode')} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoFocus textContentType="oneTimeCode" />
         <ErrorBox text={err} />
         <Button title={t('verify')} loading={busy} disabled={code.length !== 6} onPress={submit} />
@@ -64,12 +65,14 @@ export default function Auth() {
 
   return (
     <Screen edges={['bottom']}>
-      <H1>{mode === 'login' ? t('signIn') : t('signUp')}</H1>
-      <Txt muted>{t('tagline')}</Txt>
+      <View style={{ height: 200, borderRadius: 32, overflow: 'hidden', backgroundColor: night.base, padding: 22 }}>
+        <DuskScene type="suv" flip={lang === 'ar'} road={36} car={0.5} />
+        <Txt size={28} weight="800" color="#fff" accessibilityRole="header">{mode === 'login' ? t('signIn') : t('signUp')}</Txt>
+      </View>
       {appleOk ? (
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={mode === 'login' ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN : AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP}
-          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={14} style={{ height: 50 }} onPress={apple} />
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={27} style={{ height: 54 }} onPress={apple} />
       ) : null}
       {mode === 'register' ? <Field label={t('name')} value={name} onChangeText={setName} autoComplete="name" textContentType="name" /> : null}
       <Field label={t('email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" textContentType="username" />

@@ -60,8 +60,10 @@ class AppTest {
     }
     /** Lets the app work while waiting for something that is not on the screen. */
     private fun until(done: () -> Boolean) { rule.waitUntil(20_000) { rule.waitForIdle(); done() }; rule.waitForIdle() }
-    private fun go(route: String) { rule.runOnUiThread { nav.navigate(route) }; rule.waitForIdle() }
-    private fun see(text: String) = rule.waitUntil(20_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun go(route: String) { rule.runOnUiThread { nav.navigate(route) }; settle() }
+    /** The screen being left stays touchable while it fades out, so a tap could land on it: wait until one screen is left. */
+    private fun settle() = until { nav.visibleEntries.value.size == 1 }
+    private fun see(text: String) = rule.waitUntil("\"$text\" on the screen", 20_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     private fun tap(text: String) { see(text); val n = rule.onAllNodes(hasText(text, substring = true) and hasClickAction()).onFirst(); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
     private fun tapLabel(label: String) { val m: SemanticsMatcher = hasContentDescription(label, substring = true) and hasClickAction(); rule.waitUntil(20_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }; val n = rule.onAllNodes(m).onFirst(); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
     private fun type(label: String, value: String) { val m = hasSetTextAction() and hasContentDescription(label); rule.waitUntil(20_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }; val n = rule.onAllNodes(m).onFirst(); runCatching { n.performScrollTo() }; n.performTextInput(value); rule.waitForIdle() }
@@ -92,7 +94,7 @@ class AppTest {
         start("omar@mishwar.jo"); go("host"); see(S.myCars.ar); see(S.status_pending.ar); shot("10-owner"); go("trip/${trip.id}"); see("مؤشر الثقة"); tap(S.accept.ar); see(S.status_approved.ar)
         go("host/calendar/${car.id}"); see("التقويم والأسعار"); val today = LocalDate.now(ZoneOffset.ofHours(3)); val free = today.plusDays(40); val months = ChronoUnit.MONTHS.between(today.withDayOfMonth(1), free.withDayOfMonth(1)); repeat(months.toInt()) { tapLabel("الشهر التالي") }; tapLabel("$free"); tap("إغلاق الأيام"); see("—"); shot("11-calendar"); assertEquals(1, runBlocking { owner.get<CarCalendar>("/v1/cars/${car.id}/calendar").blocks.size })
         val other = if (free.dayOfMonth > 1) free.minusDays(1) else free.plusDays(1); tapLabel("$other"); type("سعر خاص لهالأيام (د.أ)", "99"); tap("حفظ السعر"); see("99"); assertEquals(99.0, runBlocking { owner.get<CarCalendar>("/v1/cars/${car.id}/calendar").prices.single().price }, 0.0)
-        go("host/pricing/${car.id}"); see("إضافات مدفوعة"); shot("12-pricing"); tap("حفظ"); until { nav.currentDestination?.route == "host/calendar/{id}" }
+        go("host/pricing/${car.id}"); see("إضافات مدفوعة"); shot("12-pricing"); tap("حفظ"); until { nav.currentDestination?.route == "host/calendar/{id}" }; settle()
         go("host/earnings"); see("استلام الأرباح"); tap("إضافة"); type("اسم كليك المستعار", "OMARCARS"); tap("حفظ"); see("CliQ ••RS"); shot("13-earnings")
     }
 

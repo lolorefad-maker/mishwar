@@ -28,7 +28,7 @@ export default function Earnings() {
     catch (e: any) { setErr(e.fields?.[0]?.message || e.message); } finally { setBusy(false); }
   };
   const top = Math.max(1, ...stats.months.map((m: any) => m.net));
-  const loc = lang === 'ar' ? 'ar-JO' : 'en-GB';
+  const loc = lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
   const kind: Record<string, string> = { trip: L('رحلة', 'Trip'), cancellation: L('إلغاء متأخر', 'Late cancellation'), charge: L('رسوم بعد الرحلة', 'After-trip charge'), claim: L('تعويض أضرار', 'Damage claim') };
 
   return (

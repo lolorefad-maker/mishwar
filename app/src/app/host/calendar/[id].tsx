@@ -39,7 +39,7 @@ export default function HostCalendar() {
   while (cells.length % 7) cells.push(null);
   const covers = (k: string) => (x: { startAt: string; endAt: string }) => new Date(x.startAt) < new Date(dayStart(k).getTime() + 864e5) && new Date(x.endAt) > dayStart(k);
   const priceOf = (k: string) => cal.prices.find((p) => p.date === k)?.price ?? ([5, 6].includes(new Date(`${k}T00:00:00Z`).getUTCDay()) && cal.weekendPrice ? cal.weekendPrice : cal.priceDay);
-  const loc = lang === 'ar' ? 'ar-JO' : 'en-GB';
+  const loc = lang === 'ar' ? 'ar-JO-u-nu-latn' : 'en-GB';
 
   const act = async (fn: () => Promise<any>) => {
     setBusy(true); setErr(null);
@@ -72,8 +72,8 @@ export default function HostCalendar() {
                   accessibilityLabel={`${k}${trip ? `, ${L('محجوز', 'booked')}` : blocked ? `, ${L('مغلق', 'blocked')}` : `, ${priceOf(k)} JOD`}`}
                   onPress={() => (trip ? router.push(`/trip/${trip.id}`) : setPicked(sel ? picked.filter((x) => x !== k) : [...picked, k]))}
                   style={{ flex: 1, height: 52, borderRadius: 10, alignItems: 'center', justifyContent: 'center', opacity: past ? 0.3 : 1, borderWidth: 2, borderColor: sel ? c.primary : 'transparent', backgroundColor: trip ? c.primary : blocked ? c.line : c.chip }}>
-                  <Txt size={13} weight="700" color={trip ? '#fff' : undefined} style={blocked ? { textDecorationLine: 'line-through' } : null}>{Number(k.slice(8))}</Txt>
-                  <Txt size={10} color={trip ? '#fff' : special ? c.gold : c.muted} weight={special ? '800' : '400'}>{trip ? '●' : blocked ? '—' : priceOf(k)}</Txt>
+                  <Txt size={13} weight="700" color={trip ? c.onPrimary : undefined} style={blocked ? { textDecorationLine: 'line-through' } : null}>{Number(k.slice(8))}</Txt>
+                  <Txt size={10} color={trip ? c.onPrimary : special ? c.gold : c.muted} weight={special ? '800' : '400'}>{trip ? '●' : blocked ? '—' : priceOf(k)}</Txt>
                 </Pressable>
               );
             })}

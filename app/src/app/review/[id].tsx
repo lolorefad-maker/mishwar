@@ -33,7 +33,7 @@ export default function Review() {
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: t('leaveReview') }} />
       <H1>{t('leaveReview')}</H1>
-      <Card><RatingInput label="⭐" value={rating} onChange={setRating} /></Card>
+      <Card><RatingInput label={t('reviews')} value={rating} onChange={setRating} /></Card>
       <Card>{Object.keys(scores).map((k) => <RatingInput key={k} label={label(k)} value={scores[k]} onChange={(n) => setScores({ ...scores, [k]: n })} />)}</Card>
       <Field label={t('comment')} value={comment} onChangeText={setComment} multiline maxLength={1000} />
       <Txt size={13} muted>🙈 {t('reviewHidden')}</Txt>
