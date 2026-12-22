@@ -55,38 +55,43 @@ function Rating({ car, color }: { car: Car; color?: string }) {
 
 const open = (car: Car) => router.push(`/car/${car.id}`);
 
-export function CarCard({ car, compact }: { car: Car; compact?: boolean }) {
+/** Result card: the photo leads, then name, trust (rating, trips, host) and the full price for the chosen dates. */
+export function CarCard({ car, compact, wide }: { car: Car; compact?: boolean; wide?: boolean }) {
   const c = useTheme();
   const { t, lang } = useI18n();
-  const facts: [keyof typeof Ionicons.glyphMap, string][] = [
-    ['people-outline', String(car.seats)], ['cog-outline', t(car.transmission as Key)], [car.fuel === 'electric' ? 'flash-outline' : 'water-outline', t(car.fuel as Key)],
-  ];
+  const ar = lang === 'ar';
+  const total = car.quote?.total;
+  const star = car.host?.badges?.includes('superhost');
   return (
-    <PressScale onPress={() => open(car)} accessibilityLabel={`${car.make} ${car.model}, ${car.priceDay} JOD`}
-      style={{ backgroundColor: c.card, borderRadius: radius.lg, padding: 8, borderWidth: 1, borderColor: c.line, width: compact ? 272 : undefined }}>
-      <View style={{ borderRadius: radius.lg - 7, overflow: 'hidden' }}>
-        <CarHero car={car} height={compact ? 136 : 200} />
-        <Row style={{ position: 'absolute', top: 10, start: 10, gap: 6 }}>
+    <PressScale onPress={() => open(car)} accessibilityLabel={`${car.make} ${car.model}, ${total ? `${total} JOD total` : `${car.priceDay} JOD a day`}`}
+      style={{ width: compact && !wide ? 272 : undefined, gap: 12 }}>
+      <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.chip }}>
+        <CarHero car={car} height={wide ? 120 : compact ? 150 : 220} />
+        <Row style={{ position: 'absolute', top: 12, start: 12, gap: 6 }}>
           {car.instantBook ? <Tag icon="flash" label={t('instant')} /> : null}
-          {car.host?.badges?.includes('superhost') ? <Tag gold icon="trophy" label={t('superhost')} /> : null}
+          {car.deliveryAvailable ? <Tag icon="navigate" label={ar ? 'توصيل' : 'Delivery'} /> : null}
         </Row>
       </View>
-      <View style={{ padding: 10, paddingTop: 14, gap: 8 }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt size={compact ? 16 : 18} weight="700" display numberOfLines={1} style={{ flex: 1 }}>{car.make} {car.model}</Txt>
-          <Rating car={car} />
-        </Row>
-        <Txt size={14} muted numberOfLines={1}>{car.year} · {cityName(car.city, lang)}{car.area ? ` · ${car.area}` : ''}</Txt>
-        <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 2 }}>
-          {compact ? null : <Row style={{ gap: 12, flexShrink: 1 }}>
-            {facts.map(([icon, label]) => <Row key={icon} style={{ gap: 4 }}><Ionicons name={icon} size={15} color={c.muted} /><Txt size={13} muted>{label}</Txt></Row>)}
-          </Row>}
-          <View style={{ alignItems: 'flex-end' }}>
-            <Txt size={20} weight="800">{money(car.priceDay, lang)}<Txt size={13} muted>{t('perDay')}</Txt></Txt>
-            {car.quote ? <Txt size={12} muted>{t('total')} {money(car.quote.total, lang)}</Txt> : null}
-          </View>
-        </Row>
-      </View>
+      <Row style={{ alignItems: 'flex-start', gap: 12, paddingHorizontal: 2 }}>
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt size={compact ? 16 : 18} weight="800" numberOfLines={1}>{car.make} {car.model} {car.year}</Txt>
+          <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+            <Rating car={car} />
+            {car.trips ? <Txt size={13} muted>· {car.trips} {t('trips_n')}</Txt> : null}
+            {star ? <Row style={{ gap: 3 }}><Ionicons name="trophy" size={12} color={c.gold} /><Txt size={13} weight="600" color={c.gold}>{t('superhost')}</Txt></Row> : null}
+          </Row>
+          <Row style={{ gap: 4 }}>
+            <Ionicons name="location-outline" size={14} color={c.muted} />
+            <Txt size={13} muted numberOfLines={1} style={{ flexShrink: 1 }}>{cityName(car.city, lang)}{car.area ? ` · ${car.area}` : ''}</Txt>
+          </Row>
+        </View>
+        <View style={{ alignItems: 'flex-end', gap: 2 }}>
+          {total ? <>
+            <Txt size={19} weight="800">{money(total, lang)}</Txt>
+            <Txt size={12} muted>{ar ? `المجموع · ${money(car.priceDay, lang)}${t('perDay')}` : `total · ${money(car.priceDay, lang)}${t('perDay')}`}</Txt>
+          </> : <Txt size={19} weight="800">{money(car.priceDay, lang)}<Txt size={13} muted>{t('perDay')}</Txt></Txt>}
+        </View>
+      </Row>
     </PressScale>
   );
 }

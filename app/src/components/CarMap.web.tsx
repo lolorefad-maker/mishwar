@@ -6,7 +6,7 @@ import { useI18n } from '../lib/i18n';
 import { Txt } from './ui';
 import type { Car } from './CarCard';
 
-type Props = { cars: Car[]; selected: string | null; onSelect: (id: string) => void; height?: number };
+type Props = { cars: Car[]; selected: string | null; onSelect: (id: string) => void; height?: number; flat?: boolean };
 
 const TILE = 256;
 // Web Mercator: world pixel position at a zoom level
@@ -17,7 +17,7 @@ const py = (lat: number, z: number) => {
 };
 
 /** Browser preview: Esri grey base map without labels with price pins. Phones use Apple / Google maps in CarMap.tsx. */
-export function CarMap({ cars, selected, onSelect, height = 420 }: Props) {
+export function CarMap({ cars, selected, onSelect, height = 420, flat }: Props) {
   const c = useTheme();
   const { lang } = useI18n();
   const style = useColorScheme() === 'dark' ? 'World_Dark_Gray_Base' : 'World_Light_Gray_Base'; // clean base map that follows the app's mode
@@ -60,7 +60,7 @@ export function CarMap({ cars, selected, onSelect, height = 420 }: Props) {
   }, [w, height, cars, style, zoom]); // eslint-disable-line react-hooks/exhaustive-deps -- pins come from cars
 
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.primarySoft, borderWidth: 1, borderColor: c.line, direction: 'ltr' }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height, borderRadius: flat ? 0 : radius.lg, overflow: 'hidden', backgroundColor: c.primarySoft, borderWidth: flat ? 0 : 1, borderColor: c.line, direction: 'ltr' }}>
       {view?.tiles.map((t) => <Image key={t.key} source={{ uri: t.url }} accessible={false} style={{ position: 'absolute', left: t.left, top: t.top, width: TILE, height: TILE }} />)}
       {view ? pins.map((p) => {
         const on = p.id === selected;
@@ -74,7 +74,7 @@ export function CarMap({ cars, selected, onSelect, height = 420 }: Props) {
           </Pressable>
         );
       }) : null}
-      <View style={{ position: 'absolute', top: 10, right: 10, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
+      <View style={{ position: 'absolute', top: flat ? '38%' : 10, right: 10, borderRadius: 14, overflow: 'hidden', backgroundColor: c.card, borderWidth: 1, borderColor: c.line }}>
         {([['+', 1], ['−', -1]] as const).map(([label, d]) => (
           <Pressable key={label} onPress={() => setZoom((v) => Math.max(-6, Math.min(4, v + d)))} accessibilityRole="button" accessibilityLabel={d > 0 ? 'Zoom in' : 'Zoom out'}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Txt size={20} weight="700">{label}</Txt></Pressable>
