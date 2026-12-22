@@ -3,7 +3,7 @@ import { LayoutAnimation, Linking, Platform, Pressable, View } from 'react-nativ
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, night, radius } from '../lib/theme';
-import { useI18n, useL, fmtDate } from '../lib/i18n';
+import { useI18n, useL, fmtDate, dayCount } from '../lib/i18n';
 import { Row, Txt } from './ui';
 import { CarHero } from './CarCard';
 import { PressScale } from './motion';
@@ -20,12 +20,12 @@ export function TripHero({ b }: { b: any }) {
   const off = ['cancelled', 'declined', 'expired'].includes(b.status);
   return (
     <View style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: night.base }}>
-      <CarHero car={b.car} height={210} />
-      <LinearGradient colors={['transparent', 'rgba(7,11,18,0.92)', night.base]} locations={[0, 0.55, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 90, height: 120 }} />
-      <View style={{ padding: 18, paddingTop: 0, marginTop: -54, gap: 14 }}>
+      <CarHero car={b.car} height={200} />
+      <LinearGradient colors={['rgba(7,11,18,0)', night.base]} style={{ position: 'absolute', left: 0, right: 0, top: 172, height: 28 }} />
+      <View style={{ padding: 20, paddingTop: 10, gap: 16 }}>
         <View style={{ gap: 2 }}>
           <Txt size={26} weight="800" display color="#fff" numberOfLines={1}>{b.car.make} {b.car.model}</Txt>
-          <Txt size={13} color={night.muted} numberOfLines={1}>{off ? L('الرحلة ملغاة', 'Trip cancelled') : L(`${b.days} أيام · بترجع ${fmtDate(b.endAt, lang)}`, `${b.days} days · back ${fmtDate(b.endAt, lang)}`)}</Txt>
+          <Txt size={13} color={night.muted} numberOfLines={1}>{off ? L('الرحلة ملغاة', 'Trip cancelled') : `${dayCount(b.days, lang)} · ${L('بترجع', 'back')} ${fmtDate(b.endAt, lang)}`}</Txt>
         </View>
         {off ? null : (
           <View accessible accessibilityLabel={`${L('حالة الرحلة', 'Trip status')}: ${labels[Math.max(0, at)]}`} style={{ gap: 8 }}>

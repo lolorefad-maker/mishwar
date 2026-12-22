@@ -6,12 +6,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { api } from '../../lib/api';
 import { useTheme, radius, night } from '../../lib/theme';
-import { useI18n, useL, cityName, fmtDay, fmtShort, dayCount, carCount, Key } from '../../lib/i18n';
+import { useI18n, useL, money, cityName, fmtDay, fmtShort, dayCount, carCount, Key } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
 import { Txt, Row, Chip, Chips, Empty, ErrorBox, Button, H2, Section } from '../../components/ui';
 import { CarMap } from '../../components/CarMap';
 import { CarCard, FeatureCard, Car } from '../../components/CarCard';
 import { CarArt } from '../../components/CarArt';
+import { PlaceCard } from '../../components/PlaceCard';
 import { DuskScene } from '../../components/DuskScene';
 import { Sheet } from '../../components/Sheet';
 import { PressScale, Rise, nativeDriver } from '../../components/motion';
@@ -63,6 +64,8 @@ export default function Explore() {
   const filtered = !!(city || type || instant || delivery || sort !== 'recommended');
   const filters = [city, type, instant, delivery, sort !== 'recommended'].filter(Boolean).length;
   const featured = !filtered ? (cars || []).filter((x) => x.reviews).sort((a, b) => b.rating - a.rating || b.reviews - a.reviews).slice(0, 5) : [];
+  // Cities that really have cars for these dates, busiest first, with their lowest daily price
+  const places = !filtered ? CITIES.map((x) => { const own = (cars || []).filter((k) => k.city === x); return { city: x, n: own.length, from: Math.min(...own.map((k) => k.priceDay)) }; }).filter((x) => x.n).sort((a, b) => b.n - a.n) : [];
   const days = dayCount(trip.days, lang);
   const place = city ? cityName(city, lang) : t('allCities');
   const railW = Math.min(300, width * 0.76);
@@ -121,6 +124,16 @@ export default function Explore() {
             </View>
           ) : null}
 
+          {places.length > 1 ? (
+            <View style={{ gap: 14, paddingBottom: 28 }}>
+              <View style={{ paddingHorizontal: 20 }}><H2>{L('وين رايح؟', 'Pick a place')}</H2></View>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={180} decelerationRate="fast" contentContainerStyle={{ gap: 12, paddingHorizontal: 16 }}>
+                {places.map((p) => <PlaceCard key={p.city} city={p.city} title={cityName(p.city, lang)} onPress={() => setCity(p.city)}
+                  subtitle={L(`${carCount(p.n, 'ar')} · من ${money(p.from, lang)}`, `${carCount(p.n, 'en')} · from ${money(p.from, lang)}`)} />)}
+              </ScrollView>
+            </View>
+          ) : null}
+
           <View style={{ paddingHorizontal: 16, gap: 16 }}>
             {!filtered ? (
               <PressScale onPress={() => router.push('/assistant')} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 18, borderRadius: radius.lg, backgroundColor: c.primarySoft }}>
@@ -145,6 +158,20 @@ export default function Explore() {
             {!cars ? [0, 1].map((i) => <View key={i} style={{ height: 330, borderRadius: radius.lg, backgroundColor: c.chip }} />) : null}
             {cars && !cars.length && !error ? <><Empty text={t('noCars')} />{filtered ? <Button variant="ghost" title={L('امسح الفلاتر', 'Clear filters')} onPress={() => { setCity(null); setType(null); setInstant(false); setDelivery(false); setSort('recommended'); }} /> : null}</> : null}
             {cars?.map((car, i) => <Rise key={car.id} index={i} style={{ marginBottom: 12 }}><CarCard car={car} /></Rise>)}
+
+            <View style={{ gap: 20, paddingVertical: 20, paddingHorizontal: 4 }}>
+              <H2>{L('ليش مشوار؟', 'Why Mishwar')}</H2>
+              {([
+                ['shield-checkmark-outline', L('ناس موثّقة', 'Verified people'), L('الكل بيوثّق هويته قبل ما يستأجر أو يأجّر.', 'Everyone verifies their ID before renting or hosting.')],
+                ['camera-outline', L('صور قبل وبعد', 'Photos before and after'), L('السيارة بتتصوّر عند الاستلام والتسليم، فبيضل في دليل.', 'The car is photographed at pick-up and return, so there is always a record.')],
+                ['receipt-outline', L('السعر واضح من الأول', 'The full price up front'), L('المجموع اللي بتشوفه شامل رسوم الخدمة والحماية.', 'The total you see includes the service fee and protection.')],
+              ] as const).map(([icon, title, body]) => (
+                <Row key={icon} style={{ gap: 16, alignItems: 'flex-start' }}>
+                  <Ionicons name={icon} size={26} color={c.primary} style={{ marginTop: 2 }} />
+                  <View style={{ flex: 1, gap: 2 }}><Txt size={17} weight="700">{title}</Txt><Txt size={15} muted>{body}</Txt></View>
+                </Row>
+              ))}
+            </View>
 
             <View style={{ borderRadius: radius.xl, overflow: 'hidden', backgroundColor: night.base, height: 330, marginTop: 12 }}>
               <DuskScene type="luxury" flip={!isRTL} road={50} car={0.62} active={scrolled} />

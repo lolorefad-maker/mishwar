@@ -13,7 +13,7 @@ import { CarHero, Car } from '../../components/CarCard';
 import { ReportSheet } from '../../components/ReportSheet';
 import { Sheet } from '../../components/Sheet';
 import { TripDates, defaultTrip, tripEnd, TripWindow } from '../../components/TripDates';
-import { fmtDate } from '../../lib/i18n';
+import { fmtShort, fmtTime, dayCount } from '../../lib/i18n';
 
 type Full = Car & { mileageLimit: number; fuelPolicy: string; cancelPolicy: string; cancelPolicyText: { ar: string; en: string }; features: string[]; description?: string; rules?: string; weekendPrice: number | null; minDays: number; extraKmPrice: number; extras: { key: string; price: number; per: 'day' | 'trip'; label: { ar: string; en: string } }[] };
 type Review = { rating: number; comment: string | null; created_at: string; author: string; reply: string | null };
@@ -90,12 +90,16 @@ export default function CarScreen() {
 
           <PressScale onPress={() => setDates(true)} accessibilityLabel={L('غيّر مواعيد الرحلة', 'Change trip dates')}>
             <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.card, overflow: 'hidden' }}>
-              <Row style={{ padding: 16, gap: 0 }}>
+              <Row style={{ padding: 18, gap: 16 }}>
                 {([[L('بداية الرحلة', 'Trip start'), trip.start.toISOString()], [L('نهاية الرحلة', 'Trip end'), tripEnd(trip).toISOString()]] as const).map(([label, at], i) => (
-                  <View key={label} style={{ flex: 1, gap: 2, paddingStart: i ? 14 : 0, borderStartWidth: i ? 1 : 0, borderColor: c.line }}>
-                    <Txt size={13} muted>{label}</Txt>
-                    <Txt size={15} weight="700" numberOfLines={2}>{fmtDate(at, lang)}</Txt>
-                  </View>
+                  <React.Fragment key={label}>
+                    {i ? <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} /> : null}
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Txt size={13} muted>{label}</Txt>
+                      <Txt size={17} weight="700" numberOfLines={1} adjustsFontSizeToFit>{fmtShort(at, lang)}</Txt>
+                      <Txt size={14} muted>{fmtTime(at, lang)}</Txt>
+                    </View>
+                  </React.Fragment>
                 ))}
               </Row>
               <Row style={{ justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: price && !price.available ? c.dangerSoft : c.primarySoft }}>
@@ -194,7 +198,7 @@ export default function CarScreen() {
         <Row style={{ width: '100%', maxWidth: 520, justifyContent: 'space-between', backgroundColor: '#0C1017', borderWidth: 1, borderColor: night.line, borderRadius: 38, padding: 10, paddingStart: 24, boxShadow: '0 14px 34px rgba(0,0,0,0.32)' }}>
           <Pressable onPress={() => setDates(true)} accessibilityRole="button" accessibilityLabel={L('المواعيد والسعر', 'Dates and price')} style={{ flexShrink: 1 }}>
             <Txt size={20} weight="800" color="#fff">{price ? money(price.total, lang) : money(car.priceDay, lang)}{price ? null : <Txt color={night.muted} size={14}>{t('perDay')}</Txt>}</Txt>
-            <Txt size={12} color={night.muted} style={{ textDecorationLine: 'underline' }}>{price ? L(`المجموع · ${trip.days} أيام`, `total · ${trip.days} days`) : L('اختار المواعيد', 'Pick dates')}</Txt>
+            <Txt size={12} color={night.muted} style={{ textDecorationLine: 'underline' }}>{price ? `${L('المجموع', 'Total')} · ${dayCount(trip.days, lang)}` : L('اختار المواعيد', 'Pick dates')}</Txt>
           </Pressable>
           <Pressable accessibilityRole="button" onPress={mine ? () => router.push('/host') : book} style={({ pressed }) => ({ minHeight: 54, borderRadius: 27, paddingHorizontal: 26, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: night.mint, opacity: pressed ? 0.8 : 1 })}>
             <Txt size={16} weight="700" color="#04150E">{mine ? t('hostMode') : car.instantBook ? t('bookNow') : t('requestBook')}</Txt>

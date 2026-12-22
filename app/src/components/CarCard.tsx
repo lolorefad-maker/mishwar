@@ -20,7 +20,8 @@ export type Car = {
 /** Photo when the owner added one; otherwise the drawn car in front of its own name in giant letters. */
 export function CarHero({ car, height = 190, width }: { car: Pick<Car, 'make' | 'model' | 'type' | 'photos' | 'year'>; height?: number; width?: number }) {
   const { isRTL } = useI18n();
-  const [w, setW] = React.useState(width ?? 0);
+  const { width: screen } = useWindowDimensions();
+  const [w, setW] = React.useState(width ?? Math.min(screen, 680) - 32); // close first guess; onLayout corrects it
   if (car.photos?.length) return <Image source={{ uri: car.photos[0] }} style={{ width: '100%', height }} resizeMode="cover" accessibilityLabel={`${car.make} ${car.model}`} />;
   const g = typeGradient[car.type] || typeGradient.sedan;
   const word = car.make.toUpperCase();

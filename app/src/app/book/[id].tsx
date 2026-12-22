@@ -83,7 +83,7 @@ export default function Book() {
             <Txt weight="700">{perDay ? `${money(perDay, lang)}${t('perDay')}` : (lang === 'ar' ? 'مجاني' : 'Free')}</Txt>
           </Row>
           <Txt size={14}>{ded ? (lang === 'ar' ? `إذا صار إشي، أقصى إشي بتدفعه من جيبك ${money(ded, lang)}` : `If something happens, the most you pay is ${money(ded, lang)}`) : (lang === 'ar' ? 'إذا صار إشي، ما بتدفع إشي من جيبك' : 'If something happens, you pay nothing out of pocket')}</Txt>
-          {p === 'standard' ? <View style={{ alignSelf: 'flex-start', backgroundColor: c.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}><Txt size={11} weight="700" color={c.onPrimary}>{lang === 'ar' ? 'الأكثر اختياراً' : 'Most chosen'}</Txt></View> : null}
+          {p === 'standard' ? <View style={{ alignSelf: 'flex-start', backgroundColor: c.primary, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 }}><Txt size={11} weight="700" color={c.onPrimary}>{lang === 'ar' ? 'اقتراحنا' : 'Our pick'}</Txt></View> : null}
         </Pressable>
       ))}
 

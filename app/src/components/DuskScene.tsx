@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { CarArt } from './CarArt';
 import { nativeDriver, useReducedMotion } from './motion';
@@ -8,7 +8,8 @@ const STARS = [[24, 40], [70, 92], [118, 30], [160, 70], [212, 24], [262, 84], [
 
 /** The brand scene: a car crossing the desert at dusk. Only decoration, so screen readers skip it. */
 export function DuskScene({ type = 'suv', flip, road = 62, car = 0.72, active = true }: { type?: string; flip?: boolean; road?: number; car?: number; active?: boolean }) {
-  const [w, setW] = useState(0);
+  const { width: screen } = useWindowDimensions();
+  const [w, setW] = useState(Math.min(screen, 680)); // a close first guess, so the car is there on the first frame; onLayout corrects it
   const reduced = useReducedMotion();
   const lane = useRef(new Animated.Value(0)).current;
   const arrive = useRef(new Animated.Value(0)).current;
@@ -17,7 +18,8 @@ export function DuskScene({ type = 'suv', flip, road = 62, car = 0.72, active = 
     Animated.timing(arrive, { toValue: 1, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: nativeDriver }).start();
     const loop = Animated.loop(Animated.timing(lane, { toValue: 1, duration: 900, easing: Easing.linear, useNativeDriver: nativeDriver }));
     loop.start();
-    return () => loop.stop();
+    const parked = setTimeout(() => arrive.setValue(1), 1600); // the car still shows if the browser is not drawing animation frames
+    return () => { clearTimeout(parked); loop.stop(); };
   }, [reduced, active, lane, arrive]);
   const dir = flip ? 1 : -1;
   return (

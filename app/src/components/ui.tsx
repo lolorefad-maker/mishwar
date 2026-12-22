@@ -3,6 +3,7 @@ import {
   ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TextInputProps, TextProps, View, ViewProps, ViewStyle, StyleProp,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme, radius, fontFor } from '../lib/theme';
@@ -32,15 +33,18 @@ export function Txt({ size = 15, weight = '400', color, muted, center, display, 
   return <Text {...p} style={[{ fontSize: size, fontFamily: fontFor(weight, display), color: color || (muted ? c.muted : c.text), textAlign: center ? 'center' : startAlign(isRTL), lineHeight: Math.round(size * (size >= 22 ? 1.35 : 1.5)) }, style]} />;
 }
 
-export function H1({ children }: { children: React.ReactNode }) { return <Txt size={30} weight="800" accessibilityRole="header">{children}</Txt>; }
-export function H2({ children }: { children: React.ReactNode }) { return <Txt size={19} weight="700" display accessibilityRole="header">{children}</Txt>; }
+export function H1({ children }: { children: React.ReactNode }) { return <Txt size={34} weight="800" accessibilityRole="header">{children}</Txt>; }
+export function H2({ children }: { children: React.ReactNode }) { return <Txt size={21} weight="800" display accessibilityRole="header">{children}</Txt>; }
 
 export function Row({ style, ...p }: ViewProps) { return <View {...p} style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, style]} />; }
 
 export function Card({ style, ...p }: ViewProps) {
   const c = useTheme();
-  return <View {...p} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 18, gap: 12, borderWidth: 1, borderColor: c.line }, style]} />;
+  return <View {...p} style={[{ backgroundColor: c.card, borderRadius: radius.lg, padding: 20, gap: 12, boxShadow: lift(c.shadow) }, style]} />;
 }
+
+/** Two-layer shadow: a tight contact edge and a wide soft fall. */
+export const lift = (color: string) => `0 1px 2px ${color}, 0 14px 34px ${color}`;
 
 type BtnProps = { title: string; onPress?: () => void | Promise<void>; variant?: 'primary' | 'ghost' | 'danger' | 'dark' | 'gold'; icon?: keyof typeof Ionicons.glyphMap; loading?: boolean; disabled?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
 export function Button({ title, onPress, variant = 'primary', icon, loading, disabled, style, small }: BtnProps) {
@@ -55,8 +59,9 @@ export function Button({ title, onPress, variant = 'primary', icon, loading, dis
       style={{
         backgroundColor: bg, borderRadius: radius.pill, minHeight: small ? 44 : 54, paddingHorizontal: small ? 16 : 24,
         flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: disabled ? 0.42 : 1,
-        borderWidth: variant === 'ghost' ? 1 : 0, borderColor: c.line,
+        borderWidth: variant === 'ghost' ? 1 : 0, borderColor: c.line, overflow: 'hidden',
       }}>
+      {variant === 'primary' && !disabled ? <LinearGradient pointerEvents="none" colors={['rgba(255,255,255,0.20)', 'rgba(255,255,255,0)', 'rgba(0,0,0,0.14)']} locations={[0, 0.5, 1]} style={StyleSheet.absoluteFill} /> : null}
       {loading ? <ActivityIndicator color={fg} /> : <>
         {icon ? <Ionicons name={icon} size={small ? 16 : 18} color={fg} /> : null}
         <Text style={{ color: fg, fontFamily: fontFor('700'), fontSize: small ? 14 : 16, lineHeight: small ? 21 : 24 }}>{title}</Text>
