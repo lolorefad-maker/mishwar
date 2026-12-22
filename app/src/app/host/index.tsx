@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, Switch, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, router, useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -71,15 +71,6 @@ export default function HostDashboard() {
               <Button small variant="ghost" title={lang === 'ar' ? 'الأسعار' : 'Pricing'} icon="pricetag" onPress={() => router.push(`/host/pricing/${car.id}`)} />
               <Button small variant="ghost" title={t('photos')} icon="images" onPress={() => router.push(`/host/new-car?carId=${car.id}`)} />
               {['active', 'paused'].includes(car.status) ? <Button small variant="ghost" title={car.status === 'active' ? t('paused') : t('live')} icon={car.status === 'active' ? 'pause' : 'play'} onPress={() => toggle(car)} /> : null}
-            </Row>
-            <Row style={{ gap: 12, padding: 12, borderRadius: radius.md, backgroundColor: car.mishwarKey ? c.primarySoft : c.chip }}>
-              <Ionicons name="key" size={18} color={car.mishwarKey ? c.primary : c.muted} />
-              <View style={{ flex: 1 }}>
-                <Txt size={14} weight="700">{lang === 'ar' ? 'مفتاح مشوار' : 'Mishwar Key'}</Txt>
-                <Txt size={12} muted>{lang === 'ar' ? 'المستأجر بيفتح السيارة من تلفونه وقت رحلته بس. بدون تسليم مفاتيح.' : 'The renter opens the car from their phone, only during their trip. No key handover.'}</Txt>
-              </View>
-              <Switch value={!!car.mishwarKey} accessibilityLabel={lang === 'ar' ? 'مفتاح مشوار' : 'Mishwar Key'} trackColor={{ true: c.primary, false: c.line }}
-                onValueChange={async (v) => { try { await api(`/v1/cars/${car.id}/key`, { method: 'PUT', body: { enabled: v } }); load(); } catch (e: any) { Alert.alert(t('error'), e.message); } }} />
             </Row>
           </View>
         </View>

@@ -101,10 +101,9 @@ for (let i = 0; i < carIds.length; i++) {
 }
 publishDueReviews();
 
-// Mishwar Key on the SUVs, electric and luxury cars, and one live trip for Sara so the key and sharing can be tried.
-run("UPDATE cars SET key_enabled = 1 WHERE type IN ('suv','electric','luxury')");
+// One live trip for Sara so live sharing can be tried.
 {
-  const car = one("SELECT * FROM cars WHERE key_enabled = 1 AND host_id != ? ORDER BY price_day LIMIT 1", guest);
+  const car = one("SELECT * FROM cars WHERE type IN ('suv','electric','luxury') AND host_id != ? ORDER BY price_day LIMIT 1", guest);
   const start = new Date(Date.now() - 2 * 36e5); const end = new Date(start.getTime() + 3 * 864e5);
   const q = quote(car, { startAt: start.toISOString(), endAt: end.toISOString() });
   const bid = id(); const at = start.toISOString();

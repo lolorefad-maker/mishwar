@@ -69,29 +69,6 @@ async function paidTrip(days = 2) {
 const checkin = (bk) => api('POST', `/v1/bookings/${bk.id}/inspection`, { token: guest.accessToken, form: photos(4, { phase: 'checkin', odometer: 1000, fuelLevel: 80 }) });
 const checkout = (bk) => api('POST', `/v1/bookings/${bk.id}/inspection`, { token: guest.accessToken, form: photos(4, { phase: 'checkout', odometer: 1240, fuelLevel: 60 }) });
 
-test('Mishwar Key: only the renter, only during the trip, near the car, every press chained', async () => {
-  const bk = await paidTrip();
-  const key = (token, body) => api('POST', `/v1/bookings/${bk.id}/key`, { token, body });
-  assert.equal((await key(guest.accessToken, { action: 'unlock' })).body.code, 'NO_KEY');
-  assert.equal((await api('PUT', `/v1/cars/${carId}/key`, { token: guest.accessToken, body: { enabled: true } })).status, 404, 'only the owner turns it on');
-  assert.equal((await api('PUT', `/v1/cars/${carId}/key`, { token: host.accessToken, body: { enabled: true } })).body.car.mishwarKey, true);
-  assert.equal((await key(guest.accessToken, { action: 'unlock' })).body.code, 'KEY_NOT_ACTIVE', 'not before pick-up photos');
-  await checkin(bk);
-  assert.equal((await key(host.accessToken, { action: 'unlock' })).body.code, 'NOT_RENTER');
-  assert.equal((await key(other.accessToken, { action: 'unlock' })).status, 404);
-  assert.equal((await key(guest.accessToken, { action: 'unlock', lat: 29.53, lng: 35.0 })).body.code, 'TOO_FAR', 'Aqaba is not next to the car');
-  const u = await key(guest.accessToken, { action: 'unlock', lat: 31.9505, lng: 35.9102 });
-  assert.equal(u.status, 200); assert.equal(u.body.locked, false);
-  const l = await key(guest.accessToken, { action: 'lock' });
-  assert.equal(l.body.locked, true);
-  const ev = all('SELECT * FROM key_events WHERE booking_id = ? ORDER BY created_at, rowid', bk.id);
-  assert.equal(ev.length, 2); assert.equal(ev[1].prev_hash, ev[0].hash, 'hash chain');
-  assert.equal(l.body.booking.key.events.length, 2);
-  assert.equal((await api('PUT', `/v1/cars/${carId}/key`, { token: host.accessToken, body: { enabled: false } })).status, 409, 'cannot pull the key mid-trip');
-  await checkout(bk);
-  assert.equal((await key(guest.accessToken, { action: 'unlock' })).body.code, 'KEY_NOT_ACTIVE', 'dead after return');
-});
-
 test('live trip sharing: renter only, no personal data on the link, ends with the trip', async () => {
   const bk = await paidTrip();
   assert.equal((await api('POST', `/v1/bookings/${bk.id}/share`, { token: host.accessToken })).status, 403);

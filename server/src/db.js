@@ -214,16 +214,9 @@ addColumns('bookings', {
 addColumns('reviews', { reply: 'TEXT', replied_at: 'TEXT' });
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_referral ON users(referral_code)');
 
-// Mishwar Key, live trip sharing, AI damage check, price alerts, assistant memory
-addColumns('cars', { key_enabled: 'INTEGER NOT NULL DEFAULT 0', key_locked: 'INTEGER NOT NULL DEFAULT 1' });
+// Live trip sharing, AI damage check, price alerts, assistant memory
 addColumns('users', { agent_memory: 'TEXT' });
 db.exec(`
-CREATE TABLE IF NOT EXISTS key_events (
-  id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id), car_id TEXT NOT NULL, user_id TEXT NOT NULL,
-  action TEXT NOT NULL, lat REAL, lng REAL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL,
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
-);
-CREATE INDEX IF NOT EXISTS key_events_booking ON key_events(booking_id, created_at);
 CREATE TABLE IF NOT EXISTS trip_shares (
   token_hash TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id), created_by TEXT NOT NULL,
   expires_at TEXT NOT NULL, revoked_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))

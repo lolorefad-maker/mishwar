@@ -13,13 +13,10 @@ import { sha256 } from '../security/crypto.js';
 
 /**
  * Things that happen while a trip is live, and that Turo does not do for every car:
- *  - Mishwar Key: lock / unlock from the phone, only for the renter of a live trip, near the car, every press chained.
  *  - Live trip sharing: the renter sends family a link that shows where the trip is, until the trip ends or they stop it.
  *  - AI damage check: compares pick-up and return photos and lists new marks. It only advises; nobody is charged from it.
  */
 
-const KEY_ACTIONS = ['unlock', 'lock', 'honk', 'locate'];
-const GEOFENCE_M = 300;
 const MAX_LOCATIONS = 60;
 
 /** Metres between two points (haversine). */
@@ -33,18 +30,12 @@ export function distanceM(a, b) {
 const tokenHash = (t) => sha256(`share|${t}`);
 const liveShare = (bookingId) => one("SELECT * FROM trip_shares WHERE booking_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1", bookingId, new Date().toISOString());
 
-/** What the trip screen needs to draw the key, the share switch and the damage report. */
+/** What the trip screen needs to draw the share switch and the damage report. */
 export function liveOut(req, b) {
-  const car = one('SELECT key_enabled, key_locked FROM cars WHERE id = ?', b.car_id);
   const role = b.guest_id === req.user.id ? 'guest' : b.host_id === req.user.id ? 'host' : 'admin';
   const share = role === 'guest' ? liveShare(b.id) : null;
   const check = one('SELECT * FROM damage_checks WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1', b.id);
   return {
-    key: car.key_enabled ? {
-      locked: Boolean(car.key_locked),
-      usable: role === 'guest' && b.status === 'active',
-      events: all('SELECT action, created_at at, hash FROM key_events WHERE booking_id = ? ORDER BY created_at DESC LIMIT 8', b.id),
-    } : null,
     sharing: share ? { since: share.created_at, until: share.expires_at } : null,
     damageCheck: check ? { mode: check.mode, verdict: check.verdict, at: check.created_at, ...JSON.parse(check.result) } : null,
     canDamageCheck: b.status === 'completed' && ['guest', 'host'].includes(role),
@@ -132,39 +123,6 @@ function offlineDamageCheck(pickup, ret) {
 }
 
 export function registerLive(r, { load, roleIn, bookingOut }) {
-  const keyLimiter = rateLimit({ windowMs: 60 * 60e3, limit: 30, keyGenerator: (req) => `${req.user.id}:${req.params.id}`, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many key presses. Wait a little.', code: 'RATE_LIMITED' } });
-
-  // ---- Mishwar Key ----
-  r.post('/:id/key', keyLimiter, (req, res) => {
-    const b = load(req);
-    const role = roleIn(req, b);
-    const body = z.object({ action: z.enum(KEY_ACTIONS), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() }).parse(req.body);
-    const car = one('SELECT * FROM cars WHERE id = ?', b.car_id);
-    if (!car.key_enabled) throw new HttpError(409, 'This car has no Mishwar Key', 'NO_KEY');
-    if (role !== 'guest') throw new HttpError(403, 'Only the renter can use the key during the trip', 'NOT_RENTER');
-    if (b.status !== 'active') throw new HttpError(409, 'The key works after pick-up photos and until return', 'KEY_NOT_ACTIVE');
-    if (new Date(b.end_at).getTime() + 2 * 36e5 < Date.now()) throw new HttpError(409, 'The trip time is over. Return the car.', 'KEY_EXPIRED');
-    const here = body.lat != null && body.lng != null ? { lat: body.lat, lng: body.lng } : null;
-    if (body.action === 'unlock') {
-      // Opening a car needs the person standing next to it (the car's last known spot).
-      if (!here && !config.demo) throw new HttpError(400, 'Turn on location to open the car', 'NEED_LOCATION');
-      // Where the car is: its last shared trip point, else (before the first press) its parking spot.
-      const moved = one('SELECT lat, lng FROM trip_locations WHERE booking_id = ? ORDER BY at DESC LIMIT 1', b.id);
-      const spot = moved || (!one('SELECT 1 x FROM key_events WHERE booking_id = ?', b.id) && car.lat != null ? { lat: car.lat, lng: car.lng } : null);
-      if (here && spot && distanceM(here, spot) > GEOFENCE_M) {
-        throw new HttpError(403, `Walk to the car first (within ${GEOFENCE_M} m)`, 'TOO_FAR');
-      }
-    }
-    const prev = one('SELECT hash FROM key_events WHERE booking_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1', b.id)?.hash || b.contract_hash || b.id;
-    const at = new Date().toISOString();
-    const hash = sha256([prev, body.action, req.user.id, here?.lat ?? '', here?.lng ?? '', at].join('|'));
-    run('INSERT INTO key_events (id,booking_id,car_id,user_id,action,lat,lng,prev_hash,hash,created_at) VALUES (?,?,?,?,?,?,?,?,?,?)', id(), b.id, car.id, req.user.id, body.action, here?.lat ?? null, here?.lng ?? null, prev, hash, at);
-    if (body.action === 'unlock' || body.action === 'lock') run('UPDATE cars SET key_locked = ? WHERE id = ?', body.action === 'lock' ? 1 : 0, car.id);
-    // A real lock box answers here; in demo mode the car is simulated and always answers.
-    audit(req, `key.${body.action}`, b.id);
-    res.json({ ok: true, action: body.action, locked: body.action === 'lock' ? true : body.action === 'unlock' ? false : Boolean(car.key_locked), at, hash, simulated: config.demo, booking: bookingOut(req, one('SELECT * FROM bookings WHERE id = ?', b.id)) });
-  });
-
   // ---- Live trip sharing ----
   r.post('/:id/share', (req, res) => {
     const b = load(req);

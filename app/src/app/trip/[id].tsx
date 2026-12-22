@@ -8,10 +8,11 @@ import { api, newIdempotencyKey } from '../../lib/api';
 import { useTheme } from '../../lib/theme';
 import { useI18n, money, fmtDate, Key } from '../../lib/i18n';
 import { useAuth } from '../../lib/auth';
-import { Screen, Txt, Row, Card, Button, Field, ErrorBox, H2, PriceRow, Divider, StatusPill, Loading, Badges, Chip } from '../../components/ui';
-import { CarHero } from '../../components/CarCard';
-import { ChangePanel, ChargesPanel, DriversPanel, PickupCard } from '../../components/TripPanels';
-import { KeyPanel, SharePanel, DamagePanel } from '../../components/LivePanels';
+import { Screen, Txt, Row, Card, Button, Field, ErrorBox, H2, PriceRow, Divider, Loading, Chip, Avatar } from '../../components/ui';
+import { ChangePanel, ChargesPanel, DriversPanel } from '../../components/TripPanels';
+import { TripHero, QuickActions, NextStep, Fold, openDirections } from '../../components/TripHeader';
+import { PressScale } from '../../components/motion';
+import { SharePanel, DamagePanel } from '../../components/LivePanels';
 
 export default function Trip() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -57,28 +58,49 @@ export default function Trip() {
   const isHost = b.role === 'host';
   const upcoming = ['confirmed', 'active'].includes(b.status);
 
+  const off = ['cancelled', 'declined', 'expired'].includes(b.status);
+  const ar = lang === 'ar';
+  const next = !isHost && b.status === 'pending' ? { icon: 'hourglass-outline' as const, title: ar ? 'بانتظار رد المالك' : 'Waiting for the owner', text: ar ? 'عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.' : 'Owners usually reply within hours. You have not been charged.' }
+    : !isHost && b.status === 'approved' ? { icon: 'create-outline' as const, title: ar ? 'آخر خطوة: وقّع وادفع' : 'Last step: sign and pay', text: ar ? 'المالك وافق. وقّع العقد تحت وادفع لتأكيد الحجز.' : 'The owner said yes. Sign the contract below and pay to confirm.' }
+    : b.status === 'confirmed' ? { icon: 'camera-outline' as const, title: ar ? 'جاهز للاستلام' : 'Ready for pick-up', text: ar ? 'صوّر السيارة من 4 جهات عند الاستلام، بتحميك وبتحمي المالك.' : 'Photograph the car from 4 sides at pick-up. It protects you both.', action: t('checkin'), onPress: () => router.push(`/inspection/${b.id}?phase=checkin`) }
+    : b.status === 'active' ? { icon: 'flag-outline' as const, title: ar ? 'رحلة سعيدة' : 'Enjoy the drive', text: ar ? 'لما ترجّع السيارة، صوّرها وسلّمها من هون.' : 'When you return the car, photograph it and check out here.', action: t('checkout'), onPress: () => router.push(`/inspection/${b.id}?phase=checkout`) }
+    : b.canReview ? { icon: 'star-outline' as const, title: ar ? 'كيف كانت الرحلة؟' : 'How was the trip?', text: ar ? 'تقييمك بيساعد الكل يختار صح.' : 'Your review helps everyone choose well.', action: t('leaveReview'), onPress: () => router.push(`/review/${b.id}`) }
+    : null;
+  const quick = off ? [] : [
+    { icon: 'chatbubbles-outline' as const, label: t('chat'), onPress: () => router.push(`/chat/${b.id}`) },
+    ...(b.other.phone ? [{ icon: 'call-outline' as const, label: ar ? 'اتصال' : 'Call', onPress: () => Linking.openURL(`tel:${b.other.phone}`) }] : []),
+    ...(upcoming && b.pickup && !b.deliveryAddress ? [{ icon: 'navigate-outline' as const, label: ar ? 'الاتجاهات' : 'Directions', onPress: () => openDirections(b.pickup.lat, b.pickup.lng) }] : []),
+    ...(upcoming ? [{ icon: 'warning-outline' as const, label: 'SOS', onPress: () => setSos(!sos), tone: 'danger' as const }] : []),
+  ];
+
   return (
     <Screen edges={['bottom']}>
       <Stack.Screen options={{ title: `${b.car.make} ${b.car.model}` }} />
-      <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <CarHero car={b.car} height={150} />
-        <View style={{ padding: 14, gap: 8 }}>
-          <Row style={{ justifyContent: 'space-between' }}><StatusPill status={b.status} /><Txt size={12} muted>#{b.id.slice(0, 8)}</Txt></Row>
-          <Row><Ionicons name="log-in-outline" size={16} color={c.primary} /><Txt weight="600">{fmtDate(b.startAt, lang)}</Txt></Row>
-          <Row><Ionicons name="log-out-outline" size={16} color={c.danger} /><Txt weight="600">{fmtDate(b.endAt, lang)}</Txt></Row>
-          {b.deliveryAddress ? <Row><Ionicons name="bicycle" size={16} color={c.muted} /><Txt>{b.deliveryAddress}</Txt></Row> : null}
-        </View>
-      </Card>
+      <TripHero b={b} />
 
-      <Card>
-        <Txt size={12} muted>{isHost ? t('asRenter') : t('hostedBy')}</Txt>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt size={17} weight="700" onPress={() => router.push(`/user/${b.other.id}`)}>{b.other.name}</Txt>
-          {b.other.phone ? <Button small variant="ghost" icon="call" title={`\u200E${b.other.phone}`} onPress={() => Linking.openURL(`tel:${b.other.phone}`)} /> : null}
+      <PressScale onPress={() => router.push(`/user/${b.other.id}`)} accessibilityRole="button" accessibilityLabel={b.other.name}>
+        <Row style={{ gap: 12, paddingHorizontal: 4 }}>
+          <Avatar name={b.other.name} size={46} />
+          <View style={{ flex: 1 }}>
+            <Txt size={12} muted>{isHost ? t('asRenter') : t('hostedBy')}</Txt>
+            <Row style={{ gap: 6 }}><Txt size={17} weight="700">{b.other.name}</Txt>{b.other.verified ? <Ionicons name="shield-checkmark" size={16} color={c.primary} /> : null}</Row>
+          </View>
+          <Txt size={12} muted>#{b.id.slice(0, 8)}</Txt>
         </Row>
-        {b.other.verified ? <Badges list={['verified']} /> : null}
-        <Button title={t('chat')} icon="chatbubbles" variant="dark" onPress={() => router.push(`/chat/${b.id}`)} />
-      </Card>
+      </PressScale>
+
+      {quick.length ? <QuickActions items={quick} /> : null}
+      {sos ? (
+        <Card style={{ backgroundColor: c.dangerSoft }}>
+          <Txt weight="700">{t('emergency')}</Txt>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {(['sos', 'accident', 'breakdown', 'theft'] as const).map((k) => <Chip key={k} label={k === 'sos' ? 'SOS' : t(k as Key)} onPress={() => report(k)} />)}
+          </Row>
+          <Button title="911" icon="call" variant="danger" onPress={() => Linking.openURL('tel:911')} />
+        </Card>
+      ) : null}
+
+      {next ? <NextStep {...next} /> : null}
 
       {isHost && b.risk && b.status === 'pending' ? (
         <Card style={{ backgroundColor: b.risk.score >= 50 ? c.goldSoft : c.primarySoft }}>
@@ -96,8 +118,6 @@ export default function Trip() {
         </Row>
       ) : null}
 
-      {!isHost && b.status === 'pending' ? <Card><Txt>{lang === 'ar' ? '⏳ أرسلنا طلبك للمالك. عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.' : '⏳ Request sent. Owners usually reply within hours. You have not been charged.'}</Txt></Card> : null}
-
       {!isHost && b.status === 'approved' && contract ? (
         <Card>
           <H2>{t('contract')}</H2>
@@ -112,30 +132,13 @@ export default function Trip() {
         </Card>
       ) : null}
 
-      <KeyPanel b={b} onUpdate={setB} />
-      {upcoming ? <PickupCard b={b} /> : null}
-      {b.status === 'confirmed' ? <Button title={t('checkin')} icon="camera" onPress={() => router.push(`/inspection/${b.id}?phase=checkin`)} /> : null}
-      {b.status === 'active' ? <Button title={t('checkout')} icon="flag" onPress={() => router.push(`/inspection/${b.id}?phase=checkout`)} /> : null}
-      {upcoming ? <Button title={t('sos')} icon="warning" variant="danger" onPress={() => setSos(!sos)} /> : null}
-      {sos ? (
-        <Card style={{ backgroundColor: c.dangerSoft }}>
-          <Txt weight="700">{t('emergency')}</Txt>
-          <Row style={{ flexWrap: 'wrap' }}>
-            {(['sos', 'accident', 'breakdown', 'theft'] as const).map((k) => <Chip key={k} label={k === 'sos' ? 'SOS' : t(k as Key)} onPress={() => report(k)} />)}
-          </Row>
-          <Button title="911" icon="call" variant="danger" onPress={() => Linking.openURL('tel:911')} />
-        </Card>
-      ) : null}
-
       <SharePanel b={b} onUpdate={setB} />
       <DamagePanel b={b} onUpdate={setB} />
       <ChangePanel b={b} onUpdate={setB} />
       <DriversPanel b={b} onUpdate={setB} />
       <ChargesPanel b={b} onUpdate={setB} />
 
-      {b.canReview ? <Button title={t('leaveReview')} icon="star" variant="gold" onPress={() => router.push(`/review/${b.id}`)} /> : null}
-
-      <Card>
+      <Fold title={ar ? 'الفاتورة' : 'Receipt'} icon="receipt-outline">
         <PriceRow label={`${money(b.price.subtotal / b.days, lang)} × ${b.days}`} value={money(b.price.subtotal, lang)} />
         {b.price.discount ? <PriceRow label={t('discount')} value={`-${money(b.price.discount, lang)}`} /> : null}
         <PriceRow label={t('serviceFee')} value={money(b.price.serviceFee, lang)} />
@@ -149,16 +152,18 @@ export default function Trip() {
         {isHost ? <PriceRow label={lang === 'ar' ? 'أرباحك الصافية' : 'You earn'} value={money(b.hostEarns, lang)} bold /> : null}
         {b.refundAmount != null ? <PriceRow label={t('refund')} value={money(b.refundAmount, lang)} /> : null}
         {b.contractSigned ? <Txt size={11} muted>✍️ {t('contract')} · {b.contractHash?.slice(0, 16)}…</Txt> : null}
-      </Card>
+      </Fold>
 
+      {b.inspections.length ? <Fold title={ar ? 'صور الاستلام والتسليم' : 'Pick-up and return photos'} icon="images-outline">
       {b.inspections.map((i: any, idx: number) => (
-        <Card key={idx}>
+        <View key={idx} style={{ gap: 6 }}>
           <Row style={{ justifyContent: 'space-between' }}><Txt weight="700">{i.phase === 'checkin' ? t('checkin') : t('checkout')}</Txt><Txt size={12} muted>{fmtDate(i.created_at, lang)}</Txt></Row>
           <Txt size={13} muted>{t('odometer')}: {i.odometer} · {t('fuelLevel')}: {i.fuel_level}%</Txt>
           <ScrollView horizontal contentContainerStyle={{ gap: 6 }}>{i.photos.map((p: any) => <Image key={p.url} source={{ uri: p.url }} style={{ width: 90, height: 70, borderRadius: 8 }} />)}</ScrollView>
           <Txt size={11} muted>🔐 {i.chain_hash.slice(0, 20)}…</Txt>
-        </Card>
+        </View>
       ))}
+      </Fold> : null}
 
       {['pending', 'approved', 'confirmed'].includes(b.status) ? (
         <Button title={t('cancelTrip')} variant="ghost" icon="close-circle-outline" loading={busy === 'cancel'}
