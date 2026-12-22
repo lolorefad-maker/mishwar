@@ -8,6 +8,7 @@ import { cleanText, hasProfanity } from '../security/moderation.js';
 import { upload, storePublic, storePrivate, mediaUrl } from '../services/files.js';
 import { quote, tripDays, suggestPrice, hostShare, round, EXTRAS, HOST_COMMISSION, INSURANCE, CANCEL_POLICIES } from '../services/pricing.js';
 import { badges, publishDueReviews } from '../services/trust.js';
+import { matchAlerts } from './alerts.js';
 
 const r = Router();
 
@@ -50,7 +51,7 @@ export function carOut(req, c, { full = false } = {}) {
   return {
     ...out, mileageLimit: c.mileage_limit, fuelPolicy: c.fuel_policy,
     cancelPolicy: c.cancel_policy, cancelPolicyText: CANCEL_POLICIES[c.cancel_policy],
-    features: JSON.parse(c.features), description: c.description, rules: c.rules,
+    features: JSON.parse(c.features), description: c.description, rules: c.rules, mishwarKey: Boolean(c.key_enabled),
     insurancePlans: INSURANCE,
     weekendPrice: c.weekend_price, discountWeek: c.discount_week, discountMonth: c.discount_month,
     minDays: c.min_days, maxDays: c.max_days, noticeHours: c.notice_hours, bufferHours: c.buffer_hours, extraKmPrice: c.extra_km_price,
@@ -248,7 +249,18 @@ r.patch('/:id', requireAuth, (req, res) => {
   if (b.status === 'active' && !['active', 'paused'].includes(c.status)) throw new HttpError(409, 'Listing is still under review', 'UNDER_REVIEW');
   if ((b.minDays ?? c.min_days) > (b.maxDays ?? c.max_days)) throw new HttpError(400, 'Minimum days cannot exceed maximum days');
   saveFields(c.id, b);
+  if (b.priceDay != null && b.priceDay < c.price_day) matchAlerts(c.id);
   audit(req, 'car.updated', c.id, { fields: Object.keys(b) });
+  res.json({ car: carOut(req, one('SELECT * FROM cars WHERE id = ?', c.id), { full: true }) });
+});
+
+/** Owner turns Mishwar Key on once a lock box is fitted (simulated in demo mode). */
+r.put('/:id/key', requireAuth, (req, res) => {
+  const c = ownCar(req);
+  const { enabled } = z.object({ enabled: z.boolean() }).parse(req.body);
+  if (!enabled && one("SELECT 1 x FROM bookings WHERE car_id = ? AND status = 'active'", c.id)) throw new HttpError(409, 'A trip is live on this car. Turn the key off after it ends.');
+  run('UPDATE cars SET key_enabled = ?, key_locked = 1 WHERE id = ?', enabled ? 1 : 0, c.id);
+  audit(req, enabled ? 'car.key_on' : 'car.key_off', c.id);
   res.json({ car: carOut(req, one('SELECT * FROM cars WHERE id = ?', c.id), { full: true }) });
 });
 

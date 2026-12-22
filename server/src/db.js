@@ -214,6 +214,38 @@ addColumns('bookings', {
 addColumns('reviews', { reply: 'TEXT', replied_at: 'TEXT' });
 db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_referral ON users(referral_code)');
 
+// Mishwar Key, live trip sharing, AI damage check, price alerts, assistant memory
+addColumns('cars', { key_enabled: 'INTEGER NOT NULL DEFAULT 0', key_locked: 'INTEGER NOT NULL DEFAULT 1' });
+addColumns('users', { agent_memory: 'TEXT' });
+db.exec(`
+CREATE TABLE IF NOT EXISTS key_events (
+  id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id), car_id TEXT NOT NULL, user_id TEXT NOT NULL,
+  action TEXT NOT NULL, lat REAL, lng REAL, prev_hash TEXT NOT NULL, hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS key_events_booking ON key_events(booking_id, created_at);
+CREATE TABLE IF NOT EXISTS trip_shares (
+  token_hash TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id), created_by TEXT NOT NULL,
+  expires_at TEXT NOT NULL, revoked_at TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS trip_locations (
+  booking_id TEXT NOT NULL REFERENCES bookings(id), lat REAL NOT NULL, lng REAL NOT NULL, speed REAL, at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS trip_locations_booking ON trip_locations(booking_id, at);
+CREATE TABLE IF NOT EXISTS damage_checks (
+  id TEXT PRIMARY KEY, booking_id TEXT NOT NULL REFERENCES bookings(id), requested_by TEXT NOT NULL,
+  mode TEXT NOT NULL, verdict TEXT NOT NULL, result TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS price_alerts (
+  id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), city TEXT, type TEXT, min_seats INTEGER, max_day REAL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS price_alert_hits (
+  alert_id TEXT NOT NULL, car_id TEXT NOT NULL, price REAL NOT NULL, created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (alert_id, car_id, price)
+);
+`);
+
 export const id = () => crypto.randomUUID();
 export const now = () => new Date().toISOString();
 

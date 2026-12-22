@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
+import { Welcome } from '../components/Welcome';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -63,7 +64,10 @@ function Shell() {
   const { loading } = useAuth();
   // Wait for the saved session, so a screen opened from a link or notification does not ask for data signed out.
   const [fonts, fontError] = useFonts({ Alexandria_600SemiBold, Alexandria_700Bold, IBMPlexSansArabic_400Regular, IBMPlexSansArabic_500Medium, IBMPlexSansArabic_600SemiBold, IBMPlexSansArabic_700Bold });
-  if (loading || (!fonts && !fontError)) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  const [welcomed, setWelcomed] = useState<boolean | null>(null);
+  useEffect(() => { prefs.get('mishwar.welcomed').then((v) => setWelcomed(v === '1')).catch(() => setWelcomed(true)); }, []);
+  if (loading || welcomed === null || (!fonts && !fontError)) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!welcomed) return <><StatusBar style="light" /><Welcome onDone={() => { prefs.set('mishwar.welcomed', '1'); setWelcomed(true); }} /></>;
   return (
     <AppLock>
       <StatusBar style="auto" />

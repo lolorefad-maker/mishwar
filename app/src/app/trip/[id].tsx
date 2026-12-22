@@ -11,6 +11,7 @@ import { useAuth } from '../../lib/auth';
 import { Screen, Txt, Row, Card, Button, Field, ErrorBox, H2, PriceRow, Divider, StatusPill, Loading, Badges, Chip } from '../../components/ui';
 import { CarHero } from '../../components/CarCard';
 import { ChangePanel, ChargesPanel, DriversPanel, PickupCard } from '../../components/TripPanels';
+import { KeyPanel, SharePanel, DamagePanel } from '../../components/LivePanels';
 
 export default function Trip() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -111,6 +112,7 @@ export default function Trip() {
         </Card>
       ) : null}
 
+      <KeyPanel b={b} onUpdate={setB} />
       {upcoming ? <PickupCard b={b} /> : null}
       {b.status === 'confirmed' ? <Button title={t('checkin')} icon="camera" onPress={() => router.push(`/inspection/${b.id}?phase=checkin`)} /> : null}
       {b.status === 'active' ? <Button title={t('checkout')} icon="flag" onPress={() => router.push(`/inspection/${b.id}?phase=checkout`)} /> : null}
@@ -125,6 +127,8 @@ export default function Trip() {
         </Card>
       ) : null}
 
+      <SharePanel b={b} onUpdate={setB} />
+      <DamagePanel b={b} onUpdate={setB} />
       <ChangePanel b={b} onUpdate={setB} />
       <DriversPanel b={b} onUpdate={setB} />
       <ChargesPanel b={b} onUpdate={setB} />

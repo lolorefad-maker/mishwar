@@ -12,6 +12,7 @@ import { exclusive, chargeBooking, refundBooking, releaseDeposit, schedulePayout
 import { riskScore, isBlocked, publishDueReviews } from '../services/trust.js';
 import { isAvailable, carOut, tripRuleProblem, tripOptions, findPromo } from './cars.js';
 import { registerTripExtras, hasUnlimitedKm, changeOut, chargeOut } from './trip-extras.js';
+import { registerLive, liveOut, endLive } from './live.js';
 
 const r = Router();
 r.use(requireAuth);
@@ -94,6 +95,7 @@ function bookingOut(req, b) {
     canReview: b.status === 'completed' && !myReview && new Date(b.end_at) > new Date(Date.now() - config.rules.reviewWindowDays * 864e5),
     risk: roleIn(req, b) === 'host' ? { score: b.risk_score, flags: JSON.parse(b.risk_flags) } : undefined,
     createdAt: b.created_at,
+    ...liveOut(req, b),
   };
 }
 
@@ -255,6 +257,7 @@ r.post('/:id/inspection', upload.array('photos', 12), (req, res) => {
       run('UPDATE users SET points = points + ? WHERE id = ?', Math.floor(b.total), b.guest_id); // loyalty: 1 point per JOD
       schedulePayout(b, 'trip', hostShare(b).net);
       run("UPDATE trip_changes SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'", b.id);
+      endLive(b.id);
       // Referral reward, once, after the invited person's first finished trip
       const g = one('SELECT referred_by, referral_paid FROM users WHERE id = ?', b.guest_id);
       if (g.referred_by && !g.referral_paid) {
@@ -338,5 +341,6 @@ r.post('/:id/incident', (req, res) => {
 });
 
 registerTripExtras(r, { load, roleIn, bookingOut });
+registerLive(r, { load, roleIn, bookingOut });
 
 export default r;

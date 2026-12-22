@@ -4,8 +4,8 @@ import { config } from './config.js';
 
 for (const f of [config.dbFile, `${config.dbFile}-wal`, `${config.dbFile}-shm`]) if (fs.existsSync(f)) fs.rmSync(f);
 
-const { run, id } = await import('./db.js');
-const { hashPassword, encryptField } = await import('./security/crypto.js');
+const { run, id, one } = await import('./db.js');
+const { hashPassword, encryptField, sha256 } = await import('./security/crypto.js');
 const { publishDueReviews } = await import('./services/trust.js');
 const { schedulePayout } = await import('./services/payments.js');
 const { quote, hostShare } = await import('./services/pricing.js');
@@ -100,6 +100,22 @@ for (let i = 0; i < carIds.length; i++) {
   }
 }
 publishDueReviews();
+
+// Mishwar Key on the SUVs, electric and luxury cars, and one live trip for Sara so the key and sharing can be tried.
+run("UPDATE cars SET key_enabled = 1 WHERE type IN ('suv','electric','luxury')");
+{
+  const car = one("SELECT * FROM cars WHERE key_enabled = 1 AND host_id != ? ORDER BY price_day LIMIT 1", guest);
+  const start = new Date(Date.now() - 2 * 36e5); const end = new Date(start.getTime() + 3 * 864e5);
+  const q = quote(car, { startAt: start.toISOString(), endAt: end.toISOString() });
+  const bid = id(); const at = start.toISOString();
+  run(`INSERT INTO bookings (id,car_id,guest_id,host_id,start_at,end_at,days,price_day,subtotal,discount,service_fee,insurance_plan,insurance_fee,
+       delivery_fee,total,deposit,status,cancel_policy,approved_at,paid_at,started_at,guest_signed_at,host_signed_at,contract_hash)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'active',?,?,?,?,?,?,?)`,
+  bid, car.id, guest, car.host_id, at, end.toISOString(), q.days, q.priceDay, q.subtotal, q.discount, q.serviceFee, q.insurancePlan, q.insuranceFee,
+  0, q.total, q.deposit, car.cancel_policy, at, at, at, at, at, sha256(`demo-contract-${bid}`));
+  run("INSERT INTO inspections (id,booking_id,phase,by_user,odometer,fuel_level,notes,photos,chain_hash,created_at) VALUES (?,?,'checkin',?,?,?,?,'[]',?,?)",
+    id(), bid, guest, 48210, 90, 'Demo pick-up', sha256(`demo-checkin-${bid}`), at);
+}
 
 console.log(`Seeded ${carIds.length} cars, ${hosts.length} hosts, ${guests.length + 1} renters.`);
 console.log(`Demo accounts (password: ${PW}): guest@mishwar.jo · omar@mishwar.jo (host) · admin@mishwar.jo (admin) · new@mishwar.jo (not verified)`);

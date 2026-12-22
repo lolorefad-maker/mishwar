@@ -7,6 +7,7 @@ import { audit, verifyAuditChain } from '../security/audit.js';
 import { readPrivate, purgePrivate } from '../services/files.js';
 import { releaseDeposit, refundBooking, chargeExtra, schedulePayout } from '../services/payments.js';
 import { ageYears } from '../services/trust.js';
+import { matchAlerts } from './alerts.js';
 
 const r = Router();
 r.use(requireAuth, requireAdmin);
@@ -59,6 +60,7 @@ r.post('/cars/:id/decision', (req, res) => {
   const c = one("SELECT * FROM cars WHERE id = ? AND status = 'pending'", req.params.id);
   if (!c) throw new HttpError(404, 'No pending car');
   run('UPDATE cars SET status = ? WHERE id = ?', approve ? 'active' : 'rejected', c.id);
+  if (approve) matchAlerts(c.id);
   notify(c.host_id, approve ? 'سيارتك منشورة 🚗 / Your car is live' : 'لم تُقبل السيارة / Listing rejected', `${c.make} ${c.model}`);
   audit(req, approve ? 'car.approved' : 'car.rejected', c.id);
   res.json({ ok: true });

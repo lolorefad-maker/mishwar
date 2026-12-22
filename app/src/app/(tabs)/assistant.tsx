@@ -1,5 +1,5 @@
-import React, { useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,12 +12,14 @@ import { Txt, Row, Button, Card, ErrorBox } from '../../components/ui';
 import { SignedOut } from '../../components/SignedOut';
 import { useKeyboardOpen, useTabSpace } from '../../components/TabBar';
 import { CarCard, Car } from '../../components/CarCard';
+import { OfferCard, CompareCard, PlanCard, NoteChip, TypingDots, alertText, Offer, Compare, Plan } from '../../components/AgentCards';
+import { Rise } from '../../components/motion';
 
-type Turn = { role: 'user' | 'assistant'; content: string; cars?: Car[] };
+type Turn = { role: 'user' | 'assistant'; content: string; cars?: Car[]; offers?: Offer[]; compare?: Compare | null; plan?: Plan | null; alert?: any; remembered?: boolean };
 
 export default function Assistant() {
   const c = useTheme();
-  const { t, isRTL } = useI18n();
+  const { t, isRTL, lang } = useI18n();
   const L = useL();
   const tabSpace = useTabSpace();
   const keyboard = useKeyboardOpen();
@@ -27,6 +29,9 @@ export default function Assistant() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const [memory, setMemory] = useState<Record<string, any>>({});
+  const [showMemory, setShowMemory] = useState(false);
+  useEffect(() => { if (me?.user.aiConsent) api('/v1/agent/status').then((r) => setMemory(r.memory || {})).catch(() => {}); }, [me?.user.aiConsent]);
 
   if (!me) return <SignedOut title={t('assistantTitle')} body={L('احكيله ميزانيتك ووين رايح، وهو بلاقيلك السيارة.', 'Say your budget and where you are going; it finds the car.')} type="electric" />;
 
@@ -51,7 +56,8 @@ export default function Assistant() {
     setTurns(next); setBusy(true);
     try {
       const r = await api('/v1/agent/chat', { body: { messages: next.slice(-12).map(({ role, content: c2 }) => ({ role, content: c2.slice(0, 2000) })) } });
-      setTurns([...next, { role: 'assistant', content: r.reply, cars: r.cars }]);
+      setTurns([...next, { role: 'assistant', content: r.reply, cars: r.cars, offers: r.offers, compare: r.compare, plan: r.plan, alert: r.alert, remembered: r.remembered }]);
+      if (r.remembered) api('/v1/agent/status').then((x) => setMemory(x.memory || {})).catch(() => {});
     } catch (e: any) { setErr(e.message); } finally { setBusy(false); setTimeout(() => scroll.current?.scrollToEnd(), 50); }
   };
 
@@ -60,7 +66,20 @@ export default function Assistant() {
       <Row style={{ padding: 20, paddingBottom: 10, gap: 12 }}>
         <LinearGradient colors={[c.primary, c.hero2]} style={{ width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' }}><Ionicons name="sparkles" size={20} color="#fff" /></LinearGradient>
         <View style={{ flex: 1 }}><Txt size={20} weight="800">{t('assistantTitle')}</Txt><Txt size={13} muted>{isRTL ? 'ممكن يغلط، تأكد من التفاصيل قبل الحجز' : 'May make mistakes — check details before booking'}</Txt></View>
+        {Object.keys(memory).length ? (
+          <Pressable onPress={() => setShowMemory(!showMemory)} accessibilityRole="button" accessibilityLabel={L('شو بتذكر المساعد', 'What the assistant remembers')}
+            style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.goldSoft }}>
+            <Ionicons name="bookmark" size={18} color={c.gold} />
+          </Pressable>
+        ) : null}
       </Row>
+      {showMemory ? (
+        <Card style={{ marginHorizontal: 16, marginBottom: 8, gap: 8 }}>
+          <Txt weight="700">{L('المساعد متذكر عنك', 'The assistant remembers')}</Txt>
+          <Txt size={14} muted>{[memory.family_size && L(`${memory.family_size} أشخاص`, `${memory.family_size} people`), memory.budget_per_day && L(`${memory.budget_per_day} د.أ لليوم`, `${memory.budget_per_day} JOD/day`), memory.home_city, memory.preferred_types?.join(', '), memory.transmission, memory.notes].filter(Boolean).join(' · ')}</Txt>
+          <Button small variant="ghost" icon="trash-outline" title={L('امسح الذاكرة', 'Clear memory')} onPress={async () => { const r = await api('/v1/agent/memory', { method: 'DELETE' }); setMemory(r.memory); setShowMemory(false); }} />
+        </Card>
+      ) : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={0}>
         <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 12 }}>
           <View style={{ alignSelf: 'flex-start', maxWidth: '88%', backgroundColor: c.card, borderRadius: radius.lg, padding: 14, borderWidth: 1, borderColor: c.line }}>
@@ -80,14 +99,21 @@ export default function Assistant() {
               <View style={{ alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '88%', backgroundColor: m.role === 'user' ? c.ink : c.card, borderRadius: radius.lg, padding: 14, borderWidth: m.role === 'user' ? 0 : 1, borderColor: c.line }}>
                 <Txt color={m.role === 'user' ? c.bg : undefined}>{m.content}</Txt>
               </View>
-              {m.cars?.length ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
-                  {m.cars.map((car) => <CarCard key={car.id} car={car} compact />)}
-                </ScrollView>
+              {m.plan ? <Rise><PlanCard p={m.plan} /></Rise> : null}
+              {m.compare ? <Rise index={1}><CompareCard cmp={m.compare} /></Rise> : null}
+              {m.offers?.length || m.cars?.length ? (
+                <Rise index={2}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, alignItems: 'stretch' }}>
+                    {m.offers?.map((o) => <OfferCard key={o.carId} o={o} />)}
+                    {m.cars?.map((car) => <CarCard key={car.id} car={car} compact />)}
+                  </ScrollView>
+                </Rise>
               ) : null}
+              {m.alert ? <NoteChip icon="notifications" text={`${L('تنبيه مفعّل', 'Alert on')}: ${alertText(m.alert, lang)}`} /> : null}
+              {m.remembered ? <NoteChip icon="bookmark" text={L('حفظت تفضيلاتك', 'Saved your preferences')} /> : null}
             </View>
           ))}
-          {busy ? <Row><ActivityIndicator color={c.primary} /><Txt muted>{isRTL ? 'عم دوّرلك…' : 'Looking…'}</Txt></Row> : null}
+          {busy ? <TypingDots /> : null}
           <ErrorBox text={err} />
         </ScrollView>
         <Row style={{ marginHorizontal: 14, marginBottom: keyboard ? 10 : tabSpace - 8, padding: 6, paddingStart: 20, gap: 8, borderRadius: 32, borderWidth: 1, borderColor: c.line, backgroundColor: c.card }}>

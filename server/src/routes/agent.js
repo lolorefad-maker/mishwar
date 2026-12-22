@@ -5,14 +5,21 @@ import { one, run } from '../db.js';
 import { config } from '../config.js';
 import { HttpError, requireAuth } from '../security/auth.js';
 import { audit } from '../security/audit.js';
-import { chatWithClaude, offlineChat } from '../agent/agent.js';
+import { chatWithClaude, offlineChat, readMemory } from '../agent/agent.js';
 import { carOut } from './cars.js';
 
 const r = Router();
 r.use(requireAuth);
 
 r.get('/status', (req, res) => {
-  res.json({ mode: config.agent.enabled ? 'claude' : 'offline', consent: Boolean(req.user.ai_consent_at), dailyLimit: config.agent.dailyLimit });
+  res.json({ mode: config.agent.enabled ? 'claude' : 'offline', consent: Boolean(req.user.ai_consent_at), dailyLimit: config.agent.dailyLimit, memory: readMemory(req.user) });
+});
+
+// What the assistant remembers is the user's to see and wipe.
+r.delete('/memory', (req, res) => {
+  run('UPDATE users SET agent_memory = NULL WHERE id = ?', req.user.id);
+  audit(req, 'agent.memory_cleared');
+  res.json({ memory: {} });
 });
 
 r.post('/chat', async (req, res) => {
@@ -51,7 +58,12 @@ r.post('/chat', async (req, res) => {
   }
   audit(req, 'agent.chat', null, { mode: out.offline ? 'offline' : 'claude' });
   const cars = out.carIds.map((cid) => one("SELECT * FROM cars WHERE id = ? AND status = 'active'", cid)).filter(Boolean).map((c) => carOut(req, c));
-  res.json({ reply: out.reply, cars, mode: out.offline ? 'offline' : 'claude' });
+  const ui = out.ui || {};
+  const offers = (ui.offers || []).map((o) => ({ ...o, car: carOut(req, one('SELECT * FROM cars WHERE id = ?', o.carId)) }));
+  res.json({
+    reply: out.reply, cars, offers, compare: ui.compare || null, plan: ui.plan || null, alert: ui.alert || null, remembered: Boolean(ui.remembered),
+    mode: out.offline ? 'offline' : 'claude',
+  });
 });
 
 export default r;

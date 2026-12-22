@@ -14,12 +14,16 @@ type Quote = { days: number; subtotal: number; discount: number; serviceFee: num
 const PLANS = [['basic', 0, 500], ['standard', 6, 200], ['premium', 12, 0]] as const;
 
 export default function Book() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, start: startParam, days: daysParam, plan: planParam } = useLocalSearchParams<{ id: string; start?: string; days?: string; plan?: string }>();
   const c = useTheme();
   const { t, lang } = useI18n();
   const [car, setCar] = useState<any>(null);
-  const [trip, setTrip] = useState<TripWindow>(defaultTrip());
-  const [plan, setPlan] = useState<'basic' | 'standard' | 'premium'>('standard');
+  // An offer from the assistant opens this screen with its dates and plan already chosen.
+  const [trip, setTrip] = useState<TripWindow>(() => {
+    const s = startParam ? new Date(startParam) : null; const d = Number(daysParam);
+    return s && !Number.isNaN(s.getTime()) && s.getTime() > Date.now() && d >= 1 && d <= 60 ? { start: s, days: d } : defaultTrip();
+  });
+  const [plan, setPlan] = useState<'basic' | 'standard' | 'premium'>(planParam === 'basic' || planParam === 'premium' ? planParam : 'standard');
   const [delivery, setDelivery] = useState(false);
   const [address, setAddress] = useState('');
   const [message, setMessage] = useState('');

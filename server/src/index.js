@@ -16,6 +16,8 @@ import bookingRoutes from './routes/bookings.js';
 import safetyRoutes from './routes/safety.js';
 import adminRoutes from './routes/admin.js';
 import agentRoutes from './routes/agent.js';
+import alertRoutes from './routes/alerts.js';
+import { shareRoutes, sharePage } from './routes/live.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -42,6 +44,9 @@ app.use('/v1/bookings', bookingRoutes);
 app.use('/v1/safety', safetyRoutes);
 app.use('/v1/admin', adminRoutes);
 app.use('/v1/agent', agentRoutes);
+app.use('/v1/alerts', alertRoutes);
+app.use('/v1/share', shareRoutes);
+app.get('/t/:token', rateLimit({ windowMs: 60e3, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false }), sharePage);
 
 app.use((_req, _res, next) => next(new HttpError(404, 'Not found', 'NOT_FOUND')));
 

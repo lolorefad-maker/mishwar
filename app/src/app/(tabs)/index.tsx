@@ -44,6 +44,8 @@ export default function Explore() {
   const [refreshing, setRefreshing] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const y = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<any>(null);
+  const resultsY = useRef(0);
 
   const load = useCallback(async () => {
     setError(null);
@@ -67,7 +69,7 @@ export default function Explore() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, direction: isRTL ? 'rtl' : 'ltr' }}>
-      <Animated.ScrollView scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: tabSpace }}
+      <Animated.ScrollView ref={scrollRef} scrollEventThrottle={16} contentContainerStyle={{ paddingBottom: tabSpace }}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: nativeDriver, listener: (e: any) => setScrolled(e.nativeEvent.contentOffset.y > HERO - 90) })}
         refreshControl={<RefreshControl tintColor="#fff" progressViewOffset={top} refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
         <View style={{ height: HERO + top, backgroundColor: night.base, overflow: 'hidden' }}>
@@ -128,7 +130,7 @@ export default function Explore() {
               </PressScale>
             ) : null}
 
-            <Row style={{ justifyContent: 'space-between', marginTop: 8 }}>
+            <Row onLayout={(e) => { resultsY.current = e.nativeEvent.layout.y; }} style={{ justifyContent: 'space-between', marginTop: 8 }}>
               <H2>{cars ? L(`متاح ${carCount(cars.length, 'ar')}`, `${carCount(cars.length, 'en')} available`) : L('عم ندوّر…', 'Searching…')}</H2>
               <Row>
                 <Chip label={filters ? `${t('filters')} (${filters})` : t('filters')} icon="options-outline" active={!!filters} onPress={() => setSheet(true)} />
@@ -163,6 +165,18 @@ export default function Explore() {
             <Ionicons name="search" size={18} color={c.primary} /><Txt weight="700" numberOfLines={1} style={{ flex: 1 }}>{place} · {fmtDay(trip.start.toISOString(), lang)}</Txt><Txt size={14} muted>{days}</Txt>
           </Pressable>
         </Rise>
+      ) : null}
+
+      {/* Map / list switch that stays in reach while scrolling, like the big rental apps */}
+      {cars?.length ? (
+        <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: tabSpace + 4, alignItems: 'center' }}>
+          <PressScale accessibilityLabel={map ? L('اعرض كقائمة', 'Show as list') : L('اعرض على الخريطة', 'Show on map')}
+            onPress={() => { const next = !map; setMap(next); setPin(null); requestAnimationFrame(() => scrollRef.current?.scrollTo?.({ y: HERO + top + resultsY.current - 70, animated: true })); }}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 20, borderRadius: 24, backgroundColor: c.ink, shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 8 }}>
+            <Ionicons name={map ? 'list' : 'map'} size={18} color={c.bg} />
+            <Txt weight="700" color={c.bg}>{map ? L('القائمة', 'List') : L('الخريطة', 'Map')}</Txt>
+          </PressScale>
+        </View>
       ) : null}
 
       <Sheet visible={sheet} onClose={() => setSheet(false)} title={L('خطّط مشوارك', 'Plan your trip')}

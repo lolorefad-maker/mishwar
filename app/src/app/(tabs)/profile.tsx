@@ -70,6 +70,7 @@ export default function Profile() {
         <ListItem icon="gift" title={lang === 'ar' ? 'الرصيد والمكافآت' : 'Credit and rewards'} subtitle={lang === 'ar' ? `${u.credit} د.أ · ادعُ أصحابك` : `${u.credit} JOD · invite friends`} onPress={() => router.push('/rewards')} />
         <Divider />
         <ListItem icon="heart" title={lang === 'ar' ? 'المفضلة' : 'Favourites'} onPress={() => router.push('/favorites')} />
+        <ListItem icon="notifications" title={lang === 'ar' ? 'تنبيهات الأسعار' : 'Price alerts'} subtitle={lang === 'ar' ? 'نخبرك لما تنزل سيارة على ذوقك' : 'Get told when the right car shows up'} onPress={() => router.push('/alerts')} />
       </Card>
 
       <Card>

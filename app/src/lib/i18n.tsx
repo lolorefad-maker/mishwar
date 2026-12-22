@@ -59,7 +59,7 @@ const S = {
   aiConsentTitle: ['قبل ما نبلش', 'Before we start'],
   aiConsentBody: ['المساعد بيستخدم خدمة ذكاء اصطناعي خارجية (Anthropic Claude). رسائلك ومعلومات رحلاتك بتنرسل لها لتجهيز الرد فقط، وما بتنستخدم لتدريب النماذج. بتقدر توقف الإذن من الإعدادات بأي وقت.', 'The assistant uses an external AI service (Anthropic Claude). Your messages and trip info are sent to it only to answer you, not to train models. You can turn this off in Settings any time.'],
   allow: ['موافق', 'Allow'], notNow: ['مش هلأ', 'Not now'],
-  suggestions: ['معي 100 دينار ل 3 أيام بعمان|سيارة عائلية 7 ركاب للعقبة|شو سياسة الإلغاء؟|كيف بعرض سيارتي؟', '100 JOD for 3 days in Amman|7-seater for a family trip to Aqaba|What is the cancellation policy?|How do I list my car?'],
+  suggestions: ['معي 100 دينار ل 3 أيام بعمان|رحلة لوادي رم 3 أيام 6 أشخاص|قارن سيارات بعمان ليومين|نبهني إذا نزلت سيارة فان بأقل من 40 دينار لليوم|تذكر إحنا 5 أشخاص', '100 JOD for 3 days in Amman|Road trip to Wadi Rum, 3 days, 6 people|Compare cars in Amman for 2 days|Alert me when a van under 40 JOD/day shows up|Remember we are 5 people'],
   settings: ['الإعدادات', 'Settings'], security: ['الأمان', 'Security'], privacy: ['الخصوصية والبيانات', 'Privacy & data'], language: ['English', 'العربية'],
   twoFactor: ['التحقق بخطوتين', 'Two-factor authentication'], appLock: ['قفل التطبيق بـ Face ID / البصمة', 'Lock app with Face ID / fingerprint'],
   logoutAll: ['تسجيل الخروج من كل الأجهزة', 'Sign out of all devices'], changePassword: ['تغيير كلمة السر', 'Change password'],
