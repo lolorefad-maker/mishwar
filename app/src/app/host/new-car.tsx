@@ -88,7 +88,7 @@ export default function NewCar() {
       <Screen edges={['bottom']}>
         <Stack.Screen options={{ title: t('photos') }} />
         <H1>{t('photos')} 📸</H1>
-        <Txt muted>{lang === 'ar' ? 'صور واضحة بالنهار من كل الجهات + الداخل. الإعلانات بصور حقيقية بتنحجز أكثر بـ 3 مرات.' : 'Clear daylight photos of every side and the interior. Real photos get 3× more bookings.'}</Txt>
+        <Txt muted>{lang === 'ar' ? 'صور واضحة بالنهار من كل الجهات + الداخل. الصور الواضحة بتخلي المستأجر يثق بسيارتك.' : 'Clear daylight photos of every side and the interior. Clear photos help renters trust your car.'}</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {photos.map((u) => <Image key={u} source={{ uri: u }} style={{ width: 100, height: 76, borderRadius: radius.sm }} />)}
           <Pressable onPress={async () => setPhotos([...photos, ...(await pick(true))].slice(0, 15))} style={{ width: 100, height: 76, borderRadius: radius.sm, borderWidth: 2, borderStyle: 'dashed', borderColor: c.primary, alignItems: 'center', justifyContent: 'center' }}>

@@ -28,6 +28,10 @@ export default function Profile() {
           <ListItem icon="language" title={t('language')} onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} />
           <Divider />
           <ListItem icon="document-text-outline" title={t('terms')} onPress={() => router.push('/legal')} />
+        <Divider />
+        <ListItem icon="camera-outline" title={lang === 'ar' ? 'حقوق الصور' : 'Photo credits'} onPress={() => router.push('/credits')} />
+          <Divider />
+          <ListItem icon="camera-outline" title={lang === 'ar' ? 'حقوق الصور' : 'Photo credits'} onPress={() => router.push('/credits')} />
         </Card>
       </Screen>
     );

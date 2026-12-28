@@ -1,5 +1,6 @@
 // Demo data. WARNING: wipes the database. Usage: npm run seed
 import fs from 'node:fs';
+import path from 'node:path';
 import { config } from './config.js';
 
 for (const f of [config.dbFile, `${config.dbFile}-wal`, `${config.dbFile}-shm`]) if (fs.existsSync(f)) fs.rmSync(f);
@@ -34,20 +35,20 @@ user('New User', 'new@mishwar.jo', { kyc: 'none' });
 
 const CARS = [
   [0, 'Toyota', 'Camry', 2022, 'sedan', 'automatic', 'hybrid', 5, 'White', 'Amman', 'Abdoun', 31.95, 35.88, 32, 100, ['Bluetooth', 'Apple CarPlay', 'Rear camera', 'Cruise control'], 'Hybrid, very economical. Perfect for business trips in Amman.'],
-  [0, 'Hyundai', 'Elantra', 2021, 'economy', 'automatic', 'petrol', 5, 'Silver', 'Amman', 'Khalda', 31.99, 35.83, 22, 80, ['Bluetooth', 'USB', 'A/C'], 'سيارة اقتصادية ونظيفة، مناسبة للمشاوير اليومية.'],
+  [0, 'Hyundai', 'Elantra', 2021, 'economy', 'automatic', 'petrol', 5, 'Grey', 'Amman', 'Khalda', 31.99, 35.83, 22, 80, ['Bluetooth', 'USB', 'A/C'], 'سيارة اقتصادية ونظيفة، مناسبة للمشاوير اليومية.'],
   [0, 'Mercedes-Benz', 'E-Class', 2021, 'luxury', 'automatic', 'petrol', 5, 'Black', 'Amman', 'Dabouq', 31.99, 35.81, 95, 400, ['Leather seats', 'Sunroof', 'Apple CarPlay', 'Parking sensors'], 'Executive comfort for weddings and VIP guests.'],
-  [1, 'Kia', 'Picanto', 2023, 'economy', 'automatic', 'petrol', 4, 'Red', 'Aqaba', 'City Center', 29.53, 35.0, 18, 60, ['A/C', 'Bluetooth'], 'Small and easy to park. Airport delivery available.'],
-  [1, 'Toyota', 'Land Cruiser', 2020, 'suv', 'automatic', 'petrol', 7, 'White', 'Aqaba', 'Tala Bay', 29.42, 34.98, 75, 300, ['4x4', '7 seats', 'Cooler box', 'Roof rack'], 'Ready for Wadi Rum and desert roads (4x4 allowed on marked tracks).'],
+  [1, 'Kia', 'Picanto', 2023, 'economy', 'automatic', 'petrol', 4, 'Grey', 'Aqaba', 'City Center', 29.53, 35.0, 18, 60, ['A/C', 'Bluetooth'], 'Small and easy to park. Airport delivery available.'],
+  [1, 'Toyota', 'Land Cruiser', 2020, 'suv', 'automatic', 'petrol', 7, 'Beige', 'Aqaba', 'Tala Bay', 29.42, 34.98, 75, 300, ['4x4', '7 seats', 'Cooler box', 'Roof rack'], 'Ready for Wadi Rum and desert roads (4x4 allowed on marked tracks).'],
   [1, 'Nissan', 'Sunny', 2022, 'economy', 'manual', 'petrol', 5, 'Grey', 'Aqaba', 'Al Shallaleh', 29.53, 35.01, 17, 60, ['A/C', 'USB'], 'Budget friendly for the beach.'],
-  [2, 'Hyundai', 'Tucson', 2023, 'suv', 'automatic', 'petrol', 5, 'Blue', 'Amman', 'Tla Al Ali', 32.0, 35.86, 40, 150, ['Apple CarPlay', 'Rear camera', 'Lane assist'], 'SUV مريحة للعائلة ورحلات البحر الميت.'],
-  [2, 'Kia', 'Carnival', 2022, 'van', 'automatic', 'diesel', 8, 'Black', 'Amman', 'Sweileh', 32.02, 35.84, 55, 200, ['8 seats', 'Sliding doors', 'Rear A/C', 'Child seat'], 'Big family van — 8 seats, child seat on request.'],
-  [2, 'Mitsubishi', 'L200', 2021, 'pickup', 'manual', 'diesel', 5, 'White', 'Zarqa', 'New Zarqa', 32.07, 36.09, 35, 150, ['4x4', 'Tow hook'], 'Strong pickup for moving and farm trips.'],
+  [2, 'Hyundai', 'Tucson', 2023, 'suv', 'automatic', 'petrol', 5, 'White', 'Amman', 'Tla Al Ali', 32.0, 35.86, 40, 150, ['Apple CarPlay', 'Rear camera', 'Lane assist'], 'SUV مريحة للعائلة ورحلات البحر الميت.'],
+  [2, 'Kia', 'Carnival', 2022, 'van', 'automatic', 'diesel', 8, 'White', 'Amman', 'Sweileh', 32.02, 35.84, 55, 200, ['8 seats', 'Sliding doors', 'Rear A/C', 'Child seat'], 'Big family van — 8 seats, child seat on request.'],
+  [2, 'Mitsubishi', 'L200', 2021, 'pickup', 'manual', 'diesel', 5, 'Black', 'Zarqa', 'New Zarqa', 32.07, 36.09, 35, 150, ['4x4', 'Tow hook'], 'Strong pickup for moving and farm trips.'],
   [3, 'Tesla', 'Model 3', 2023, 'electric', 'automatic', 'electric', 5, 'White', 'Amman', 'Shmeisani', 31.97, 35.9, 60, 250, ['Autopilot', 'Glass roof', 'Home charger cable'], 'Zero fuel cost. ~450 km range — Aqaba with one stop.'],
-  [3, 'Toyota', 'Prius', 2020, 'electric', 'automatic', 'hybrid', 5, 'Silver', 'Irbid', 'University St.', 32.54, 35.85, 26, 80, ['Hybrid', 'Bluetooth', 'Rear camera'], 'Very low fuel use, great for students.'],
-  [3, 'BYD', 'Atto 3', 2024, 'electric', 'automatic', 'electric', 5, 'Green', 'Irbid', 'Al Husn', 32.48, 35.88, 38, 150, ['Panoramic roof', 'Fast charging', 'Apple CarPlay'], 'New electric SUV, quiet and smooth.'],
-  [0, 'Volkswagen', 'Golf GTI', 2021, 'sports', 'automatic', 'petrol', 5, 'Red', 'Amman', 'Sweifieh', 31.95, 35.86, 65, 300, ['Sport mode', 'Apple CarPlay'], 'Fun to drive. 25+ drivers only.'],
+  [3, 'Toyota', 'Prius', 2020, 'electric', 'automatic', 'hybrid', 5, 'White', 'Irbid', 'University St.', 32.54, 35.85, 26, 80, ['Hybrid', 'Bluetooth', 'Rear camera'], 'Very low fuel use, great for students.'],
+  [3, 'BYD', 'Atto 3', 2024, 'electric', 'automatic', 'electric', 5, 'Silver', 'Irbid', 'Al Husn', 32.48, 35.88, 38, 150, ['Panoramic roof', 'Fast charging', 'Apple CarPlay'], 'New electric SUV, quiet and smooth.'],
+  [0, 'Volkswagen', 'Golf GTI', 2021, 'sports', 'automatic', 'petrol', 5, 'White', 'Amman', 'Sweifieh', 31.95, 35.86, 65, 300, ['Sport mode', 'Apple CarPlay'], 'Fun to drive. 25+ drivers only.'],
   [2, 'Toyota', 'Hilux', 2022, 'pickup', 'automatic', 'diesel', 5, 'Black', 'Madaba', 'Center', 31.72, 35.79, 42, 150, ['4x4', 'Bed cover'], 'Good for Dead Sea and Ma\'in hot springs roads.'],
-  [1, 'Hyundai', 'Accent', 2022, 'economy', 'automatic', 'petrol', 5, 'White', 'Dead Sea', 'Hotels Road', 31.71, 35.58, 24, 80, ['A/C', 'Bluetooth'], 'Pick up from Dead Sea hotels.'],
+  [1, 'Hyundai', 'Accent', 2022, 'economy', 'automatic', 'petrol', 5, 'Silver', 'Dead Sea', 'Hotels Road', 31.71, 35.58, 24, 80, ['A/C', 'Bluetooth'], 'Pick up from Dead Sea hotels.'],
   [3, 'Kia', 'Sportage', 2022, 'suv', 'automatic', 'hybrid', 5, 'Grey', 'Salt', 'Old Salt', 32.04, 35.73, 36, 150, ['Hybrid', 'Rear camera', 'Apple CarPlay'], 'Hybrid SUV, comfortable on mountain roads.'],
 ];
 
@@ -65,6 +66,16 @@ const carIds = CARS.map(([h, make, model, year, type, trans, fuel, seats, color,
   run('UPDATE cars SET weekend_price = ?, buffer_hours = ?, extras = ? WHERE id = ?', i % 2 ? Math.round(price * 1.15) : null, i % 4 === 0 ? 2 : 0, JSON.stringify(extras), cid);
   return cid;
 });
+// Real photos for the demo cars (server/demo-photos, licences in credits.json there). A missing photo falls back to the drawn car.
+const photoDir = new URL('../demo-photos/', import.meta.url);
+CARS.forEach(([, make, model], i) => {
+  const file = new URL(`${make}-${model}.jpg`.toLowerCase().replaceAll(' ', '-'), photoDir);
+  if (!fs.existsSync(file)) return;
+  const name = `demo-${path.basename(file.pathname)}`;
+  fs.copyFileSync(file, path.join(config.dataDir, 'public', name));
+  run('INSERT INTO car_photos (id,car_id,name,sort) VALUES (?,?,?,0)', id(), carIds[i], name);
+});
+
 run("INSERT INTO promos (code,percent,max_discount,first_trip_only) VALUES ('MISHWAR10',10,15,0), ('AHLAN20',20,20,1)");
 run('UPDATE users SET credit = 5, points = 240 WHERE id = ?', guest);
 

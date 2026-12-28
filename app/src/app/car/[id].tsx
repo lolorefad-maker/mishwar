@@ -18,7 +18,6 @@ import { fmtShort, fmtTime, dayCount } from '../../lib/i18n';
 type Full = Car & { mileageLimit: number; fuelPolicy: string; cancelPolicy: string; cancelPolicyText: { ar: string; en: string }; features: string[]; description?: string; rules?: string; weekendPrice: number | null; minDays: number; extraKmPrice: number; extras: { key: string; price: number; per: 'day' | 'trip'; label: { ar: string; en: string } }[] };
 type Review = { rating: number; comment: string | null; created_at: string; author: string; reply: string | null };
 
-const HERO = 360;
 
 export default function CarScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -35,6 +34,7 @@ export default function CarScreen() {
   const [price, setPrice] = useState<{ total: number; available: boolean; problem: string | null } | null>(null);
   const [allReviews, setAllReviews] = useState(false);
   const { width } = useWindowDimensions();
+  const HERO = Math.round(Math.min(500, Math.max(270, width / 1.35))); // keeps the whole car in the frame on a phone
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
 

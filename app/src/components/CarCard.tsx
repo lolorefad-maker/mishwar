@@ -17,12 +17,26 @@ export type Car = {
   quote?: { total: number; days: number } | null;
 };
 
+/** An owner's photo that fades in over the car's own backdrop, so a slow network never shows a blank box. */
+function CarPhoto({ uri, height, label, onError }: { uri: string; height: number; label: string; onError: () => void }) {
+  const [ready, setReady] = React.useState(false);
+  return (
+    <LinearGradient colors={['#1A212C', '#2B3340']} style={{ height, overflow: 'hidden' }}>
+      <Image source={{ uri }} onLoad={() => setReady(true)} onError={onError} resizeMode="cover" accessibilityLabel={label}
+        style={[{ width: '100%', height, opacity: ready ? 1 : 0 }, { transitionProperty: 'opacity', transitionDuration: '350ms' } as object]} />
+      <LinearGradient pointerEvents="none" colors={['rgba(7,11,18,0.28)', 'rgba(7,11,18,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: Math.min(80, height * 0.4) }} />
+    </LinearGradient>
+  );
+}
+
 /** Photo when the owner added one; otherwise the drawn car in front of its own name in giant letters. */
 export function CarHero({ car, height = 190, width }: { car: Pick<Car, 'make' | 'model' | 'type' | 'photos' | 'year'>; height?: number; width?: number }) {
   const { isRTL } = useI18n();
   const { width: screen } = useWindowDimensions();
   const [w, setW] = React.useState(width ?? Math.min(screen, 680) - 32); // close first guess; onLayout corrects it
-  if (car.photos?.length) return <Image source={{ uri: car.photos[0] }} style={{ width: '100%', height }} resizeMode="cover" accessibilityLabel={`${car.make} ${car.model}`} />;
+  const [broken, setBroken] = React.useState<string | null>(null);
+  const photo = car.photos?.[0];
+  if (photo && photo !== broken) return <CarPhoto key={photo} uri={photo} height={height} label={`${car.make} ${car.model}`} onError={() => setBroken(photo)} />;
   const g = typeGradient[car.type] || typeGradient.sedan;
   const word = car.make.toUpperCase();
   const letter = Math.min(height * 0.5, (w * 1.12) / Math.max(4, word.length));
@@ -67,7 +81,7 @@ export function CarCard({ car, compact, wide }: { car: Car; compact?: boolean; w
     <PressScale onPress={() => open(car)} accessibilityLabel={`${car.make} ${car.model}, ${total ? `${total} JOD total` : `${car.priceDay} JOD a day`}`}
       style={{ width: compact && !wide ? 272 : undefined, gap: 12 }}>
       <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.chip }}>
-        <CarHero car={car} height={wide ? 120 : compact ? 150 : 220} />
+        <CarHero car={car} height={wide ? 120 : compact ? 160 : 224} />
         <Row style={{ position: 'absolute', top: 12, start: 12, gap: 6 }}>
           {car.instantBook ? <Tag icon="flash" label={t('instant')} /> : null}
           {car.deliveryAvailable ? <Tag icon="navigate" label={ar ? 'توصيل' : 'Delivery'} /> : null}
@@ -101,7 +115,7 @@ export function CarCard({ car, compact, wide }: { car: Car; compact?: boolean; w
 export function FeatureCard({ car, width }: { car: Car; width: number }) {
   const { t, lang } = useI18n();
   const { fontScale } = useWindowDimensions();
-  const height = 330 + (fontScale > 1.2 ? 40 : 0);
+  const height = Math.round(Math.max(216, width / 1.45)) + 96 + (fontScale > 1.2 ? 40 : 0);
   return (
     <PressScale onPress={() => open(car)} accessibilityLabel={`${car.make} ${car.model}, ${car.priceDay} JOD`} style={{ width, height, borderRadius: radius.xl, overflow: 'hidden', backgroundColor: night.base }}>
       <CarHero car={car} height={height - 96} width={width} />

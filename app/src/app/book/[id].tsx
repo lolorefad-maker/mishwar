@@ -67,7 +67,7 @@ export default function Book() {
   return (
     <Screen edges={['bottom']} bottom={24} footer={footer}>
       <Stack.Screen options={{ title: `${car.make} ${car.model}` }} />
-      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}><CarHero car={car} height={150} /></Card>
+      <Card style={{ padding: 0, overflow: 'hidden', gap: 0 }}><CarHero car={car} height={196} /></Card>
       <TripDates value={trip} onChange={setTrip} />
       <Card style={{ gap: 6 }}>
         <Info label={L('التسليم', 'Return')} value={fmtDate(tripEnd(trip).toISOString(), lang)} />

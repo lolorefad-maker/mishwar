@@ -59,7 +59,7 @@ export default function HostDashboard() {
       {data && !data.items.length ? <Empty text={t('becomeHost')} /> : null}
       {data?.items.map((car: any) => (
         <View key={car.id} style={{ backgroundColor: c.card, borderRadius: radius.lg, overflow: 'hidden', borderWidth: 1, borderColor: c.line }}>
-          <CarHero car={car} height={150} />
+          <CarHero car={car} height={190} />
           <View style={{ padding: 16, gap: 10 }}>
             <Row style={{ justifyContent: 'space-between' }}>
               <Txt weight="700">{car.make} {car.model} {car.year}</Txt>
