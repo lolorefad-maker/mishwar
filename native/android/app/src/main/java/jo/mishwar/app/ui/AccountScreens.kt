@@ -1,5 +1,8 @@
 package jo.mishwar.app.ui
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -81,6 +84,7 @@ import java.io.File
         Btn(S.verify(), busy = task.busy != null, enabled = code.length == 6) { task.run { finish(session.api.post("/v1/auth/mfa", body("mfaToken" to mfa, "code" to code))) } }
     }
     Screen(if (creating) S.signUp() else S.signIn()) {
+        LangSwitch()
         Muted(S.tagline(), 15)
         if (creating) Field(S.name(), name, options = KeyboardOptions(KeyboardCapitalization.Words), max = 80) { name = it }
         Field(S.email(), email, type = KeyboardType.Email) { email = it }; Field(S.password(), password, type = KeyboardType.Password, hint = if (creating) S.passwordHint() else null, max = 128) { password = it }
@@ -117,20 +121,22 @@ import java.io.File
 @Composable fun ProfileScreen() {
     val session = LocalSession.current; val nav = LocalNav.current; val context = LocalContext.current; val task = rememberTask(); val me = session.me
     val language = @Composable { ListItem(Icons.Rounded.Language, S.language()) { session.useLang(if (session.lang == "ar") "en" else "ar") } }; val terms = @Composable { ListItem(Icons.Rounded.Description, S.terms()) { nav.navigate("legal") } }
-    if (me == null) return Page(Modifier.statusBarsPadding()) { H1(S.profile()); Card { Txt(S.tagline()); Btn(S.signIn()) { nav.navigate("auth") } }; Card { language(); Divider(); terms() } }
+    val credits = @Composable { ListItem(Icons.Rounded.PhotoCamera, L("حقوق الصور", "Photo credits")) { nav.navigate("credits") } }
+    if (me == null) return SignInFirst(S.profile(), S.tagline(), "sports") { Card { language(); Divider(); terms(); Divider(); credits() } }
     val u = me.user; val white = Color.White
     Page(Modifier.statusBarsPadding()) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Brush.linearGradient(listOf(P.hero1, P.hero2))).padding(18.dp), Arrangement.spacedBy(10.dp)) {
-            Line(gap = 12) { Initial(u.name, 58, P.primary, P.onPrimary); Column { Txt(u.name, 20, HEAVY, white); Txt(u.email ?: "", 13, color = white.copy(alpha = 0.75f)) } }
-            Between { Txt("${S.asHost()} ★ ${me.asHost.avg} (${me.asHost.count})", 13, color = white); Txt("${S.asRenter()} ★ ${me.asGuest.avg} (${me.asGuest.count})", 13, color = white); Box(Modifier.clip(CircleShape).background(P.gold).padding(horizontal = 12.dp, vertical = 6.dp)) { Txt("⭐ ${u.points} ${S.points()}", 13, HEAVY, white) } }
-            Badges(me.badges); Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 13, BOLD, white, Modifier.clickable { nav.navigate("user/${u.id}") }.padding(vertical = 4.dp))
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(Brush.linearGradient(0.25f to Night.base, 0.75f to Color(0xFF2B2A4A), 1f to Color(0xFF8E5550))).padding(22.dp), Arrangement.spacedBy(18.dp)) {
+            Line(gap = 16) { Initial(u.name, 68, white, Night.base); Column { Txt(u.name, 23, HEAVY, white); Txt(u.email ?: "", 14, color = Night.muted, max = 1) } }
+            Badges(me.badges)
+            Row { val avg = { x: Score -> if (x.count > 0) "%.1f".format(java.util.Locale.ROOT, x.avg) else "—" }; listOf(avg(me.asGuest) to S.asRenter(), avg(me.asHost) to S.asHost(), "${u.points}" to S.points()).forEach { (v, l) -> Column(Modifier.weight(1f)) { Txt(v, 24, HEAVY, white); Txt(l, 13, color = Night.muted) } } }
+            Box(Modifier.fillMaxWidth().clip(CircleShape).border(1.dp, Color(0x47FFFFFF), CircleShape).clickable { nav.navigate("user/${u.id}") }.heightIn(min = 46.dp), Alignment.Center) { Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 14, SEMI, white) }
         }
         if (u.kycStatus != "verified") Card(color = P.goldSoft) { Txt("${S.verifyTitle()} — ${if (u.kycStatus == "pending") S.pending() else S.notVerified()}", weight = BOLD); u.kycNote?.let { Txt(it, 13) }; if (u.kycStatus != "pending") Btn(S.verifyTitle(), Icons.Rounded.Badge) { nav.navigate("verify") } }
         Card { ListItem(Icons.Rounded.DirectionsCar, S.hostMode(), S.becomeHost()) { nav.navigate("host") }; Divider(); ListItem(Icons.Rounded.AddCircle, S.newCar()) { nav.navigate(if (u.kycStatus == "verified") "host/new" else "verify") } }
-        Card { ListItem(Icons.Rounded.CardGiftcard, L("الرصيد والمكافآت", "Credit and rewards"), "${money(u.credit)} · ${L("ادعُ أصحابك", "invite friends")}") { nav.navigate("rewards") }; Divider(); ListItem(Icons.Rounded.Favorite, L("المفضلة", "Favourites")) { nav.navigate("favorites") } }
+        Card { ListItem(Icons.Rounded.CardGiftcard, L("الرصيد والمكافآت", "Credit and rewards"), "${money(u.credit)} · ${L("ادعُ أصحابك", "invite friends")}") { nav.navigate("rewards") }; Divider(); ListItem(Icons.Rounded.Favorite, L("المفضلة", "Favourites")) { nav.navigate("favorites") }; Divider(); ListItem(Icons.Rounded.Notifications, L("تنبيهات الأسعار", "Price alerts"), L("نخبرك لما تنزل سيارة على ذوقك", "Get told when the right car shows up")) { nav.navigate("alerts") } }
         Card {
             ListItem(Icons.Rounded.VerifiedUser, S.security(), "${S.twoFactor()}: ${if (u.mfaEnabled) "✓" else "—"}") { nav.navigate("security") }; Divider(); ListItem(Icons.Rounded.Lock, S.privacy()) { nav.navigate("privacy") }; Divider(); language(); Divider()
-            ListItem(Icons.AutoMirrored.Rounded.Help, S.support(), "support@mishwar.jo") { open(context, "mailto:support@mishwar.jo") }; Divider(); terms(); if (u.role == "admin") { Divider(); ListItem(Icons.Rounded.AdminPanelSettings, "Admin") { nav.navigate("admin") } }
+            ListItem(Icons.AutoMirrored.Rounded.Help, S.support(), "support@mishwar.jo") { open(context, "mailto:support@mishwar.jo") }; Divider(); terms(); Divider(); credits(); if (u.role == "admin") { Divider(); ListItem(Icons.Rounded.AdminPanelSettings, "Admin") { nav.navigate("admin") } }
         }
         Btn(S.signOut(), Icons.AutoMirrored.Rounded.Logout, Kind.Ghost, busy = task.busy != null) { task.run { session.signOut() } }; Muted("Mishwar v${BuildConfig.VERSION_NAME} · 🇯🇴", 11, Modifier.fillMaxWidth(), true)
     }
@@ -156,7 +162,7 @@ import java.io.File
     val session = LocalSession.current; val api = session.api; val nav = LocalNav.current; if (session.me == null) return SignInFirst(S.notifications()); val data = rememberLoad { api.get<Items<Notice>>("/v1/users/me/notifications").items.also { session.reload() } }; val answered = remember { mutableStateMapOf<String, String>() }; val task = rememberTask()
     Page(Modifier.statusBarsPadding()) {
         H1(S.notifications()); ErrorBox(data.error ?: task.error); if (data.value?.isEmpty() == true) Empty(S.nothingHere(), Icons.Rounded.Notifications); if (data.value == null && data.error == null) Spinner()
-        data.value?.forEach { n -> Card(border = if (n.read_at == null) P.primary else P.line, onClick = { n.data?.bookingId?.let { nav.navigate("trip/$it") } }) {
+        data.value?.forEach { n -> Card(border = if (n.read_at == null) P.primary else P.line, onClick = { n.data?.bookingId?.let { nav.navigate("trip/$it") } ?: n.data?.carId?.let { nav.navigate("car/$it") } }) {
             Txt(n.title, weight = BOLD); Muted(n.body, 14)
             n.data?.driverInvite?.let { trip -> val said = answered[n.id]; if (said != null) Txt(said, color = P.primary) else Line { for (yes in listOf(true, false)) Btn(if (yes) S.accept() else S.decline(), kind = if (yes) Kind.Primary else Kind.Ghost, small = true) { task.run { api.call("POST", "/v1/bookings/$trip/drivers/respond", body("accept" to yes)); answered[n.id] = "✓" } } } }
             Muted(date(n.created_at), 11)
@@ -210,26 +216,3 @@ import java.io.File
 }
 
 @Composable fun LegalScreen() = Screen(S.terms()) { S.legal.forEach { (title, text) -> Card { H2(title()); Txt(text()) } } }
-
-// ---------------- Assistant ----------------
-private class Turn(val mine: Boolean, val text: String, val cars: List<Car> = emptyList())
-@Composable fun AssistantScreen() {
-    val session = LocalSession.current; val api = session.api; val nav = LocalNav.current; val task = rememberTask(); val me = session.me ?: return SignInFirst(S.assistantTitle()); val turns = remember { mutableStateListOf<Turn>() }; var text by rememberSaveable { mutableStateOf("") }; val list = rememberLazyListState()
-    // Permission first, before any message goes to an outside AI service.
-    if (!me.user.aiConsent) return Page(Modifier.statusBarsPadding()) {
-        Icon(Icons.Rounded.AutoAwesome, null, Modifier.padding(top = 40.dp).size(64.dp).align(Alignment.CenterHorizontally), P.primary); Txt(S.assistantTitle(), 22, HEAVY, center = true, modifier = Modifier.fillMaxWidth()); Card { Txt(S.aiConsentTitle(), weight = BOLD); Txt(S.aiConsentBody()) }; ErrorBox(task.error)
-        Btn(S.allow(), Icons.Rounded.Check, busy = task.busy != null) { task.run { api.call("POST", "/v1/users/me/ai-consent", body("accept" to true)); session.reload() } }; Btn(S.notNow(), kind = Kind.Ghost) { nav.popBackStack("explore", false) }
-    }
-    val send = { said: String -> if (said.isNotBlank() && task.busy == null) { turns += Turn(true, said.trim()); text = ""; task.run { val r = api.post<AgentReply>("/v1/agent/chat", body("messages" to turns.takeLast(12).map { mapOf("role" to if (it.mine) "user" else "assistant", "content" to it.text.take(2000)) })); turns += Turn(false, r.reply, r.cars) } } }
-    LaunchedEffect(turns.size) { if (turns.isNotEmpty()) list.animateScrollToItem(turns.size) }
-    Column(Modifier.fillMaxSize().background(P.bg).statusBarsPadding().imePadding()) {
-        Line(Modifier.padding(16.dp)) { Icon(Icons.Rounded.AutoAwesome, null, Modifier.size(30.dp), P.primary); Column { Txt(S.assistantTitle(), 18, HEAVY); Muted("AI · ${L("ممكن يغلط، تأكد من التفاصيل قبل الحجز", "May make mistakes. Check details before booking")}", 12) } }
-        LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Bubble(false, S.assistantHello()); if (turns.isEmpty()) S.suggestions().split("|").forEach { q -> Txt(q, 14, SEMI, P.primary, Modifier.clip(CircleShape).background(P.primarySoft).clickable { send(q) }.padding(horizontal = 14.dp, vertical = 10.dp)) } } }
-            items(turns) { t -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { Bubble(t.mine, t.text); if (t.cars.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) { items(t.cars, { it.id }) { CarCard(it, Modifier.width(260.dp), 130) } } } }
-            item { if (task.busy != null) Line { CircularProgressIndicator(Modifier.size(20.dp), P.primary, 2.dp); Muted(L("عم دوّرلك…", "Looking…"), 15) }; ErrorBox(task.error) }
-        }
-        Composer(text, L("مثلاً: معي 80 دينار ليومين بالعقبة", "e.g. 80 JOD for 2 days in Aqaba"), 2000, { text = it }) { send(text) }
-    }
-}
-@Composable private fun Bubble(mine: Boolean, text: String) = Box(Modifier.fillMaxWidth(), if (mine) Alignment.CenterEnd else Alignment.CenterStart) { Box(Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(20.dp)).background(if (mine) P.ink else P.card).padding(14.dp)) { Said(text, color = if (mine) P.bg else P.text) } }

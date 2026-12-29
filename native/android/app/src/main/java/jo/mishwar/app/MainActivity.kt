@@ -1,5 +1,20 @@
 package jo.mishwar.app
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.Role
+import androidx.navigation.navArgument
 import android.app.Application
 import android.os.Bundle
 import androidx.activity.compose.setContent
@@ -18,7 +33,7 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -37,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -77,33 +93,30 @@ class MainActivity : FragmentActivity() {
     Icon(Icons.Rounded.Lock, null, Modifier.size(48.dp), Color.White); Txt(S.appName(), 22, HEAVY, Color.White); Btn(S.verify(), Icons.Rounded.Fingerprint, onClick = onUnlock)
 }
 
-fun NavHostController.tab(route: String) = navigate(route) { popUpTo(graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
+fun NavController.tab(route: String) = navigate(route) { popUpTo(graph.findStartDestination().id) { saveState = true }; launchSingleTop = true; restoreState = true }
 
 @Composable fun Root(session: Session, nav: NavHostController = rememberNavController()) {
     if (!session.ready) { Box(Modifier.fillMaxSize().background(P.bg), Alignment.Center) { Spinner() }; return }
     LaunchedEffect(session.me?.user?.id) { session.me?.let { if (it.unread > 0) session.reload() } }
     val route = nav.currentBackStackEntryAsState().value?.destination?.route
-    val tabs = listOf(Triple("explore", S.explore, Icons.Rounded.Search), Triple("trips", S.trips, Icons.Rounded.DirectionsCar), Triple("assistant", S.assistant, Icons.Rounded.AutoAwesome), Triple("inbox", S.inbox, Icons.Rounded.Notifications), Triple("profile", S.profile, Icons.Rounded.AccountCircle))
+    val tabs = listOf(Triple("explore", S.explore, Icons.Rounded.Explore), Triple("trips", S.trips, Icons.Rounded.DirectionsCar), Triple("assistant", S.assistant, Icons.Rounded.AutoAwesome), Triple("inbox", S.inbox, Icons.Rounded.Notifications), Triple("profile", S.profile, Icons.Rounded.AccountCircle))
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(12.dp)
+    val tabbed = @Composable { screen: @Composable () -> Unit -> CompositionLocalProvider(LocalTabSpace provides inset + 82.dp, content = screen) }
+    if (!session.welcomed && session.me == null) return WelcomeScreen()
     CompositionLocalProvider(LocalNav provides nav) {
-        Scaffold(containerColor = P.bg, bottomBar = {
-            if (tabs.any { it.first == route }) NavigationBar(containerColor = P.card) {
-                tabs.forEach { (r, title, icon) ->
-                    val unread = if (r == "inbox") session.me?.unread ?: 0 else 0
-                    NavigationBarItem(route == r, { nav.tab(r) }, { BadgedBox({ if (unread > 0) Badge { Txt("$unread", 10, BOLD, Color.White) } }) { Icon(icon, null) } }, label = { Txt(title(), 11, SEMI, if (route == r) P.primary else P.muted, max = 1) },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = P.primary, unselectedIconColor = P.muted, indicatorColor = P.primarySoft))
-                }
-            }
-        }, contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0)) { pad ->
-            NavHost(nav, "explore", Modifier.padding(pad)) {
-                composable("explore") { ExploreScreen() }
-                composable("trips") { TripsScreen() }
-                composable("assistant") { AssistantScreen() }
-                composable("inbox") { InboxScreen() }
-                composable("profile") { ProfileScreen() }
+        Box(Modifier.fillMaxSize().background(P.bg)) {
+            NavHost(nav, "explore") {
+                composable("explore") { tabbed { ExploreScreen() } }
+                composable("trips") { tabbed { TripsScreen() } }
+                composable("assistant") { tabbed { AssistantScreen() } }
+                composable("inbox") { tabbed { InboxScreen() } }
+                composable("profile") { tabbed { ProfileScreen() } }
                 composable("auth") { AuthScreen() }
                 composable("verify") { VerifyScreen() }
                 composable("car/{id}") { CarScreen(it.arguments!!.getString("id")!!) }
-                composable("book/{id}") { BookScreen(it.arguments!!.getString("id")!!) }
+                composable("book/{id}?start={start}&days={days}&plan={plan}", listOf("start", "days", "plan").map { navArgument(it) { nullable = true } }) { e -> val a = e.arguments!!; BookScreen(a.getString("id")!!, a.getString("start"), a.getString("days")?.toIntOrNull(), a.getString("plan")) }
+                composable("alerts") { AlertsScreen() }
+                composable("credits") { CreditsScreen() }
                 composable("trip/{id}") { TripScreen(it.arguments!!.getString("id")!!) }
                 composable("chat/{id}") { ChatScreen(it.arguments!!.getString("id")!!) }
                 composable("inspection/{id}/{phase}") { InspectionScreen(it.arguments!!.getString("id")!!, it.arguments!!.getString("phase")!!) }
@@ -121,6 +134,15 @@ fun NavHostController.tab(route: String) = navigate(route) { popUpTo(graph.findS
                 composable("host/pricing/{id}") { PricingScreen(it.arguments!!.getString("id")!!) }
                 composable("host/earnings") { EarningsScreen() }
                 composable("admin") { AdminScreen() }
+            }
+            // The floating bar steps aside while typing.
+            if (tabs.any { it.first == route } && WindowInsets.ime.asPaddingValues().calculateBottomPadding() == 0.dp) Row(Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = inset).widthIn(max = 460.dp).fillMaxWidth().shadow(14.dp, CircleShape).background(Night.bar).border(1.dp, Night.line, CircleShape).padding(6.dp)) {
+                tabs.forEach { (r, title, icon) ->
+                    val on = route == r; val unread = if (r == "inbox") session.me?.unread ?: 0 else 0; val color = if (on) Night.base else Night.muted
+                    Column(Modifier.weight(1f).clip(CircleShape).background(if (on) Color.White else Color.Transparent).selectable(on, role = Role.Tab) { nav.tab(r) }.heightIn(min = 54.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+                        BadgedBox({ if (unread > 0) Badge { Txt("$unread", 10, BOLD, Color.White) } }) { Icon(icon, null, Modifier.size(22.dp), color) }; Txt(title(), 11, SEMI, color, max = 1)
+                    }
+                }
             }
         }
     }

@@ -44,8 +44,13 @@ import kotlinx.serialization.Serializable
 @Serializable data class Booking(
     val id: String, val role: String, val status: String, val startAt: String, val endAt: String, val days: Int, val price: Price, val pickup: Spot? = null, val deliveryAddress: String? = null, val refundAmount: Double? = null,
     val contractSigned: Boolean = false, val contractHash: String? = null, val car: Car, val other: Person, val drivers: List<Driver> = emptyList(), val changes: List<Change> = emptyList(), val charges: List<Charge> = emptyList(),
-    val inspections: List<Inspection> = emptyList(), val canReview: Boolean = false, val hostEarns: Double = 0.0, val risk: Risk? = null,
+    val inspections: List<Inspection> = emptyList(), val canReview: Boolean = false, val sharing: Sharing? = null, val damageCheck: DamageCheck? = null, val canDamageCheck: Boolean = false, val hostEarns: Double = 0.0, val risk: Risk? = null,
 )
+/** Live trip sharing and the photo comparison after a trip. */
+@Serializable data class Sharing(val since: String = "", val until: String)
+@Serializable data class ShareAnswer(val url: String, val booking: Booking)
+@Serializable data class Damage(val area: String, val severity: String = "minor", val description_ar: String = "", val description_en: String = "")
+@Serializable data class DamageCheck(val mode: String = "", val verdict: String, val summary_ar: String = "", val summary_en: String = "", val new_damage: List<Damage> = emptyList())
 @Serializable data class BookingBox(val booking: Booking)
 @Serializable data class Contract(val text: String, val hash: String)
 @Serializable data class ChangePreview(val newTotal: Double, val diff: Double)
@@ -54,13 +59,22 @@ import kotlinx.serialization.Serializable
 @Serializable data class Chat(val contactsUnlocked: Boolean = false, val items: List<Message> = emptyList())
 @Serializable data class Sent(val message: Message, val filtered: Boolean = false)
 
-@Serializable data class NoticeData(val bookingId: String? = null, val driverInvite: String? = null)
+@Serializable data class NoticeData(val bookingId: String? = null, val carId: String? = null, val driverInvite: String? = null)
 @Serializable data class Notice(val id: String, val title: String, val body: String, val data: NoticeData? = null, val read_at: String? = null, val created_at: String)
 @Serializable data class Profile(val user: Person, val badges: List<String> = emptyList(), val asHost: Score = Score(), val asGuest: Score = Score(), val trips: Int = 0, val reviews: List<Review> = emptyList())
 @Serializable data class Referral(val code: String, val reward: Int, val joined: Int = 0, val rewarded: Int = 0)
 @Serializable data class Blocked(val id: String, val name: String)
 @Serializable data class MfaSetup(val secret: String)
-@Serializable data class AgentReply(val reply: String, val cars: List<Car> = emptyList())
+@Serializable data class PriceAlert(val id: String, val city: String? = null, val type: String? = null, val maxDay: Double? = null, val minSeats: Int? = null)
+/** What the assistant can put on the screen: a ready booking, a comparison, a road plan. Paying always needs the person. */
+@Serializable data class Offer(val carId: String, val start: String, val end: String, val days: Int, val plan: String = "standard", val total: Double, val why: String = "", val car: Car)
+@Serializable data class CompareRow(val car_id: String, val name: String, val total: Double, val deposit: Double = 0.0, val seats: Int = 0, val km_per_day: Double = 0.0, val cancel_policy: String = "", val rating: Double = 0.0, val reviews: Int = 0)
+@Serializable data class CompareDates(val start: String, val end: String = "")
+@Serializable data class Compare(val dates: CompareDates, val rows: List<CompareRow> = emptyList())
+@Serializable data class Plan(val to: String, val toAr: String = "", val km: Double, val hours: Double, val fuel: Map<String, Double> = emptyMap(), val types: List<String> = emptyList(), val tip: Label? = null)
+@Serializable data class Memory(val family_size: Int? = null, val budget_per_day: Double? = null, val home_city: String? = null, val preferred_types: List<String> = emptyList(), val transmission: String? = null, val notes: String? = null)
+@Serializable data class AgentStatus(val memory: Memory = Memory())
+@Serializable data class AgentReply(val reply: String, val cars: List<Car> = emptyList(), val offers: List<Offer> = emptyList(), val compare: Compare? = null, val plan: Plan? = null, val alert: PriceAlert? = null, val remembered: Boolean = false)
 
 @Serializable data class Earnings(val completedTrips: Int = 0, val net: Double = 0.0, val upcoming: Double = 0.0, val commissionRate: Double = 0.15)
 @Serializable data class MyCars(val items: List<Car> = emptyList(), val earnings: Earnings = Earnings())

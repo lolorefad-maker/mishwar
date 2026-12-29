@@ -10,6 +10,7 @@ enum Lang { static var current = UserDefaults.standard.string(forKey: "lang") ??
     @Published private(set) var lang = Lang.current
     @Published private(set) var appLock = UserDefaults.standard.bool(forKey: "applock")
     @Published var locked = UserDefaults.standard.bool(forKey: "applock")
+    @Published private(set) var welcomed = UserDefaults.standard.bool(forKey: "welcomed")
     var arabic: Bool { lang == "ar" }
 
     init() { api.onSignedOut = { [weak self] in self?.me = nil }; mirror() }
@@ -17,6 +18,7 @@ enum Lang { static var current = UserDefaults.standard.string(forKey: "lang") ??
     func start() async { if await api.restore() { await reload() }; ready = true }
     func use(lang value: String) { Lang.current = value; UserDefaults.standard.set(value, forKey: "lang"); mirror(); lang = value }
     func use(appLock on: Bool) { UserDefaults.standard.set(on, forKey: "applock"); appLock = on }
+    func closeWelcome() { UserDefaults.standard.set(true, forKey: "welcomed"); welcomed = true }
     private func mirror() { UIView.appearance().semanticContentAttribute = Lang.current == "ar" ? .forceRightToLeft : .forceLeftToRight }
     func reload() async { do { me = try await api.get("/v1/users/me") } catch let e as ApiError { if e.status == 401 { me = nil } } catch {} }
     func signIn(_ t: Tokens) async { api.save(t); await reload() }

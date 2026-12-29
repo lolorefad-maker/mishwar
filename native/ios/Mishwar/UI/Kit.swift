@@ -9,22 +9,45 @@ enum P {
     static let bg = pair(0xF5F3EE, 0x07090D), card = pair(0xFFFFFF, 0x10141B), ink = pair(0x0A0E14, 0xF4F2EC), text = pair(0x12161D, 0xECEDEE), muted = pair(0x5E6572, 0x9BA3B0), line = pair(0xE5E1D8, 0x202733)
     static let primary = pair(0x077A56, 0x35D19A), onPrimary = pair(0xFFFFFF, 0x04150E), primarySoft = pair(0xDDF2E8, 0x0D2B22), gold = pair(0x8A6610, 0xE9C35A), star = pair(0xD99A17, 0xF0BE4B), goldSoft = pair(0xFAF0D2, 0x2A2210), danger = pair(0xC4281C, 0xFF8A7E), dangerSoft = pair(0xFCEAE7, 0x371614)
     static let info = pair(0x1D5BD6, 0x7DB0FF), chip = pair(0xEBE8E0, 0x1A202B), hero1 = pair(0x070B12, 0x05070B), hero2 = pair(0x2B2A4A, 0x211F3A), heart = pair(0xFF5A5F, 0xFF5A5F), goldDeep = pair(0x7A590C, 0x7A590C)
-    static let hero = LinearGradient(colors: [hero1, hero2], startPoint: .topLeading, endPoint: .bottomTrailing)
+    /// Night, the car's own shade, then a warm floor.
     static func car(_ type: String) -> LinearGradient {
-        let c: (UInt32, UInt32)
+        let c: [UInt32]
         switch type {
-        case "economy": c = (0x0B2B26, 0x1B6B57)
-        case "suv": c = (0x22170E, 0x8A5A2B)
-        case "luxury": c = (0x0B0B0D, 0x3A3122)
-        case "van": c = (0x131A2B, 0x4C5F8C)
-        case "pickup": c = (0x1E130D, 0x7A4B32)
-        case "electric": c = (0x06242C, 0x0E7C86)
-        case "sports": c = (0x1F0708, 0x9A2A21)
-        default: c = (0x0C1730, 0x33508A)
+        case "economy": c = [0x0B2B26, 0x1B6B57, 0xE9B872]
+        case "suv": c = [0x22170E, 0x8A5A2B, 0xF2C27E]
+        case "luxury": c = [0x0B0B0D, 0x3A3122, 0xD8B25C]
+        case "van": c = [0x131A2B, 0x4C5F8C, 0xD9C4B0]
+        case "pickup": c = [0x1E130D, 0x7A4B32, 0xEDB27A]
+        case "electric": c = [0x06242C, 0x0E7C86, 0xA9E9D0]
+        case "sports": c = [0x1F0708, 0x9A2A21, 0xFFB067]
+        default: c = [0x0C1730, 0x33508A, 0xE7A27C]
         }
-        return LinearGradient(colors: [pair(c.0, c.0), pair(c.1, c.1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+        return LinearGradient(stops: [.init(color: hex(c[0]), location: 0), .init(color: hex(c[1]), location: 0.62), .init(color: hex(c[2]), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 }
+
+// ---------------- Type and touch ----------------
+/// Alexandria for titles, IBM Plex Sans Arabic for everything else: one voice in both languages.
+func face(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+    let name: String
+    switch weight { case .heavy, .black: name = "Alexandria-Bold"; case .bold: name = "IBMPlexSansArabic-Bold"; case .semibold, .medium: name = "IBMPlexSansArabic-SemiBold"; default: name = "IBMPlexSansArabic-Regular" }
+    return .custom(name, fixedSize: size)
+}
+/// The surface gives a little while pressed.
+struct Press: ButtonStyle { func makeBody(configuration: Configuration) -> some View { configuration.label.contentShape(Rectangle()).scaleEffect(configuration.isPressed ? 0.97 : 1).animation(.easeOut(duration: 0.16), value: configuration.isPressed) } }
+/// Slides up softly when it first appears; stands still with Reduce Motion.
+private struct RiseIn: ViewModifier {
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var still
+    @State private var shown = false
+    func body(content: Content) -> some View { content.opacity(shown || still ? 1 : 0).offset(y: shown || still ? 0 : 18).onAppear { withAnimation(.easeOut(duration: 0.42).delay(Double(min(index, 6)) * 0.06)) { shown = true } } }
+}
+extension View {
+    func rise(_ index: Int = 0) -> some View { modifier(RiseIn(index: index)) }
+    /// A rounded panel with a thin edge.
+    func panel(_ radius: CGFloat = 24, _ color: Color = P.card, _ edge: Color = P.line) -> some View { background(color, in: RoundedRectangle(cornerRadius: radius)).clipShape(RoundedRectangle(cornerRadius: radius)).overlay(RoundedRectangle(cornerRadius: radius).stroke(edge)) }
+}
+@MainActor var safeTop: CGFloat { (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.top ?? 47 }
 
 // ---------------- Text and number formats ----------------
 extension T { func callAsFunction() -> String { of(Lang.current) } }
@@ -49,6 +72,7 @@ func format(_ d: Date, _ pattern: String, zone: TimeZone = .current) -> String {
     let f = DateFormatter(); f.locale = Locale(identifier: Lang.current == "ar" ? "ar_JO" : "en_GB"); f.calendar = Calendar(identifier: .gregorian); f.timeZone = zone; f.dateFormat = pattern
     return f.string(from: d)
 }
+func shortDay(_ s: String) -> String { format(parse(s), "d MMMM") }
 func date(_ s: String, _ pattern: String = "EEE d MMM · HH:mm") -> String { format(parse(s), pattern) }
 
 private let cities = ["Amman": "عمّان", "Irbid": "إربد", "Zarqa": "الزرقاء", "Aqaba": "العقبة", "Salt": "السلط", "Madaba": "مادبا", "Jerash": "جرش", "Karak": "الكرك", "Mafraq": "المفرق", "Dead Sea": "البحر الميت"]
@@ -59,7 +83,7 @@ func typeName(_ t: String) -> String { S.get(t == "pickup" ? "pickup_t" : t)() }
 func perText(_ price: Double, _ per: String) -> String { "\(money(price)) \(per == "day" ? L("/يوم", "/day") : L("/رحلة", "/trip"))" }
 
 // ---------------- Navigation ----------------
-enum Route: Hashable { case auth, verify, car(String), book(String), trip(String), chat(String), inspection(String, String), review(String), user(String), favorites, rewards, security, privacy, legal, host, newCar, photos(String), calendar(String), pricing(String), earnings, admin }
+enum Route: Hashable { case auth, verify, car(String), book(String, String?, Int?, String?), trip(String), chat(String), inspection(String, String), review(String), user(String), favorites, alerts, credits, rewards, security, privacy, legal, host, newCar, photos(String), calendar(String), pricing(String), earnings, admin }
 @MainActor final class Nav: ObservableObject {
     @Published var path: [Route] = []
     func go(_ r: Route) { path.append(r) }
@@ -112,7 +136,7 @@ struct Card<Content: View>: View {
     @ViewBuilder let content: Content
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
-            .background(color, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(border))
+            .background(color, in: RoundedRectangle(cornerRadius: 24)).overlay(RoundedRectangle(cornerRadius: 24).stroke(border))
     }
 }
 /// Wraps its items onto new lines.
@@ -141,12 +165,12 @@ struct Txt: View {
     let text: String; var size: CGFloat = 15; var weight: Font.Weight = .regular; var color = P.text
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1 // follows the text size set on the iPhone
     init(_ text: String, _ size: CGFloat = 15, _ weight: Font.Weight = .regular, _ color: Color = P.text) { self.text = text; self.size = size; self.weight = weight; self.color = color }
-    var body: some View { Text(verbatim: text).font(.system(size: size * scale, weight: weight)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
+    var body: some View { Text(verbatim: text).font(face(size * scale, weight)).foregroundStyle(color).fixedSize(horizontal: false, vertical: true) }
 }
 struct Muted: View { let text: String; let size: CGFloat; init(_ text: String, _ size: CGFloat = 13) { self.text = text; self.size = size }; var body: some View { Txt(text, size, .regular, P.muted) } }
 struct Centered: View { let text: String; init(_ text: String) { self.text = text }; var body: some View { Muted(text, 12).multilineTextAlignment(.center).frame(maxWidth: .infinity) } }
-struct H1: View { let text: String; init(_ text: String) { self.text = text }; var body: some View { Txt(text, 26, .heavy).accessibilityAddTraits(.isHeader) } }
-struct H2: View { let text: String; init(_ text: String) { self.text = text }; var body: some View { Txt(text.prefix(1).uppercased() + text.dropFirst(), 18, .bold).accessibilityAddTraits(.isHeader) } }
+struct H1: View { let text: String; init(_ text: String) { self.text = text }; var body: some View { Txt(text, 28, .heavy).accessibilityAddTraits(.isHeader) } }
+struct H2: View { let text: String; init(_ text: String) { self.text = text }; var body: some View { Txt(text.prefix(1).uppercased() + text.dropFirst(), 20, .heavy).accessibilityAddTraits(.isHeader) } }
 struct Pair: View {
     let label: String; let value: String; var bold = false; var color = P.text
     init(_ label: String, _ value: String, bold: Bool = false, color: Color = P.text) { self.label = label; self.value = value; self.bold = bold; self.color = color }
@@ -168,10 +192,10 @@ struct Btn: View {
             HStack(spacing: 8) {
                 if busy { ProgressView().tint(front) } else { if let icon { Image(systemName: icon) }; Text(verbatim: title).lineLimit(1) }
             }
-            .font(.system(size: small ? 14 : 16, weight: .bold)).foregroundStyle(front).padding(.horizontal, small ? 14 : 18).frame(maxWidth: small ? nil : .infinity, minHeight: small ? 44 : 54)
+            .font(face(small ? 14 : 16, .bold)).foregroundStyle(front).padding(.horizontal, small ? 14 : 18).frame(maxWidth: small ? nil : .infinity, minHeight: small ? 44 : 54)
             .background(back, in: Capsule()).overlay(Capsule().stroke(kind == .ghost ? P.line : .clear)).opacity(enabled ? 1 : 0.45)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(Press())
     }
 }
 struct Chip: View {
@@ -179,7 +203,7 @@ struct Chip: View {
     init(_ label: String, on: Bool = false, icon: String? = nil, action: @escaping () -> Void) { self.label = label; self.on = on; self.icon = icon; self.action = action }
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) { if let icon { Image(systemName: icon).font(.system(size: 12)) }; Text(verbatim: label) }.font(.system(size: 13, weight: .semibold)).foregroundStyle(on ? P.bg : P.text).padding(.horizontal, 14).padding(.vertical, 10).background(on ? P.ink : P.chip, in: Capsule())
+            HStack(spacing: 6) { if let icon { Image(systemName: icon).font(.system(size: 12)) }; Text(verbatim: label).lineLimit(1) }.font(face(14, .semibold)).foregroundStyle(on ? P.bg : P.text).padding(.horizontal, 16).frame(minHeight: 44).background(on ? P.ink : P.card, in: Capsule()).overlay(Capsule().stroke(on ? P.ink : P.line))
         }
         .buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
     }
@@ -247,7 +271,7 @@ struct StatusPill: View {
     private var color: Color { switch status { case "pending": return P.gold; case "approved": return P.info; case "confirmed", "active": return P.primary; case "cancelled", "declined": return P.danger; default: return P.muted } }
     var body: some View { Txt(S.get("status_\(status)")(), 12, .bold, color).padding(.horizontal, 10).padding(.vertical, 4).background(color.opacity(0.14), in: Capsule()) }
 }
-struct Initial: View { let name: String; let size: CGFloat; var back = P.primarySoft; var front = P.primary; var body: some View { Text(verbatim: String(name.prefix(1))).font(.system(size: size * 0.4, weight: .heavy)).foregroundStyle(front).frame(width: size, height: size).background(back, in: Circle()).accessibilityHidden(true) } }
+struct Initial: View { let name: String; let size: CGFloat; var back = P.primarySoft; var front = P.primary; var body: some View { Text(verbatim: String(name.prefix(1))).font(face(size * 0.4, .heavy)).foregroundStyle(front).frame(width: size, height: size).background(back, in: Circle()).accessibilityHidden(true) } }
 
 /// A box to take or show one photo.
 struct PhotoBox: View {
@@ -263,3 +287,15 @@ struct PhotoBox: View {
     }
 }
 extension PhotoBox { func frame(photo width: CGFloat?, _ height: CGFloat) -> some View { frame(maxWidth: width ?? .infinity).frame(width: width, height: height).clipShape(RoundedRectangle(cornerRadius: 14)).overlay(RoundedRectangle(cornerRadius: 14).stroke(P.primary, lineWidth: 2)) } }
+
+/// Bottom sheet with a scrolling body and a button that always stays in reach.
+struct SheetBody<Content: View, Footer: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+    @ViewBuilder let footer: Footer
+    var body: some View {
+        ScrollView { VStack(alignment: .leading, spacing: 16) { Txt(title, 24, .heavy); content }.frame(maxWidth: .infinity, alignment: .leading).padding(20).padding(.top, 8) }
+            .safeAreaInset(edge: .bottom) { footer.padding(.horizontal, 20).padding(.vertical, 12).background(P.bg) }
+            .background(P.bg).presentationDetents([.large]).presentationDragIndicator(.visible)
+    }
+}

@@ -51,8 +51,8 @@ class AppTest {
 
     @Before fun needsServer() = assumeTrue("MISHWAR_API is not set", url.isNotEmpty())
 
-    private fun start(email: String? = null, lang: String = "ar") {
-        val store = MemoryStore(); store["lang"] = lang; val api = Api(url, store)
+    private fun start(email: String? = null, lang: String = "ar", welcomed: Boolean = true) {
+        val store = MemoryStore(); store["lang"] = lang; if (welcomed) store["welcomed"] = "1"; val api = Api(url, store)
         if (email != null) runBlocking { api.save(api.post("/v1/auth/login", body("email" to email, "password" to "Mishwar@2026"))) }
         session = Session(api, store)
         rule.setContent { nav = rememberNavController(); MishwarTheme(session) { Root(session, nav) } }
@@ -67,11 +67,11 @@ class AppTest {
     private fun tap(text: String) { see(text); val n = rule.onAllNodes(hasText(text, substring = true) and hasClickAction()).onFirst(); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
     private fun tapLabel(label: String) { val m: SemanticsMatcher = hasContentDescription(label, substring = true) and hasClickAction(); rule.waitUntil(20_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }; val n = rule.onAllNodes(m).onFirst(); runCatching { n.performScrollTo() }; n.performClick(); rule.waitForIdle() }
     private fun type(label: String, value: String) { val m = hasSetTextAction() and hasContentDescription(label); rule.waitUntil(20_000) { rule.onAllNodes(m).fetchSemanticsNodes().isNotEmpty() }; val n = rule.onAllNodes(m).onFirst(); runCatching { n.performScrollTo() }; n.performTextInput(value); rule.waitForIdle() }
-    private fun shot(name: String) { rule.waitForIdle(); rule.runOnUiThread { val v = rule.activity.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(shots, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
+    private fun shot(name: String) { repeat(4) { rule.waitForIdle(); Thread.sleep(250) }; rule.waitForIdle(); /* photos load outside the test clock */ rule.runOnUiThread { val v = rule.activity.window.decorView; val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888); v.draw(Canvas(b)); File(shots, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } } }
     private fun other(email: String) = MemoryStore().let { Api(url, it) }.also { a -> runBlocking { a.save(a.post("/v1/auth/login", body("email" to email, "password" to "Mishwar@2026"))) } }
 
     @Test fun renterSignsInBooksSignsAndPays() {
-        start(); see("استكشف"); see("/يوم"); shot("01-search"); tap("خريطة"); shot("02-map"); tap("قائمة")
+        start(); see("استكشف"); see("وين مشوارك؟"); see("الأعلى تقييماً"); shot("01-search"); tap("الخريطة"); see("اضغط على سعر"); shot("02-map"); tap("القائمة")
         val api = session.api; val car = runBlocking { api.get<Items<Car>>("/v1/cars?instant=true").items.asSequence().map { runBlocking { api.get<CarPage>("/v1/cars/${it.id}").car } }.first { it.extras.isNotEmpty() } }
         go("car/${car.id}"); see(car.make); see(S.hostedBy.ar); shot("03-car")
         tap(S.bookNow.ar); type(S.email.ar, "guest@mishwar.jo"); type(S.password.ar, "Mishwar@2026"); shot("04-sign-in")
@@ -100,10 +100,10 @@ class AppTest {
 
     @Test fun everyOtherScreenOpens() {
         start("guest@mishwar.jo", "en")
-        go("favorites"); see("Favourites"); go("rewards"); see("Share code"); shot("20-rewards-en"); tap("Turn 240 points"); until { session.me!!.user.points < 100 }
+        go("favorites"); see("Favourites"); go("credits"); see("Vauxford"); go("alerts"); tap("Aqaba"); tap("Turn on alert"); until { runBlocking { session.api.get<Items<PriceAlert>>("/v1/alerts").items.any { it.city == "Aqaba" } } }; shot("24-alerts-en"); tapLabel("Delete alert"); see("No alerts yet"); go("rewards"); see("Share code"); shot("20-rewards-en"); tap("Turn 240 points"); until { session.me!!.user.points < 100 }
         go("security"); see("Two-factor"); tap("Turn on"); see("authenticator"); go("privacy"); see("Delete account"); go("legal"); see("Eligibility"); go("host/new"); see("Daily price"); go("host"); see("My cars")
         rule.runOnUiThread { nav.tab("profile") }; see("Host mode"); shot("21-profile-en"); rule.runOnUiThread { nav.tab("inbox") }; see("Inbox"); rule.runOnUiThread { nav.tab("trips") }; see("As renter")
-        val past = runBlocking { session.api.get<Items<Booking>>("/v1/bookings").items.first { it.status == "completed" } }; go("trip/${past.id}"); see("Completed"); go("user/${past.other.id}"); see("Member since"); shot("22-owner-profile-en")
+        val past = runBlocking { session.api.get<Items<Booking>>("/v1/bookings").items.first { it.status == "completed" } }; go("trip/${past.id}"); see("Completed"); see("Receipt"); go("user/${past.other.id}"); see("Member since"); shot("22-owner-profile-en")
         rule.runOnUiThread { nav.tab("assistant") }; tap("Allow"); tap("100 JOD for 3 days in Amman"); see("best matches"); shot("23-assistant-en")
     }
 
@@ -111,6 +111,23 @@ class AppTest {
         start("new@mishwar.jo"); shot("30-search-dark"); go("verify"); see(S.verifyId.ar); shot("31-verify-dark"); tap(S.`continue`.ar); see(S.idFront.ar)
         // A person who is not verified is sent to the identity check instead of the booking page.
         val car = runBlocking { session.api.get<Items<Car>>("/v1/cars?instant=true").items.first() }; go("car/${car.id}"); tap(S.bookNow.ar); see(S.verifyWhy.ar); assertEquals("verify", nav.currentDestination?.route)
+    }
+
+    @Test fun welcomeOffersBothLanguagesOnce() {
+        start(lang = "ar", welcomed = false); see("سيارة جارك"); shot("50-welcome"); tap("English"); see("Your neighbour's car"); tap("Next"); see("Family rides"); tap("Skip"); see("Where to next?"); assertTrue(session.welcomed)
+    }
+
+    @Test fun familyFollowsALiveTrip() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication(); org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        start("guest@mishwar.jo"); val trip = runBlocking { session.api.get<Items<Booking>>("/v1/bookings").items.first { it.status == "active" } }
+        go("trip/${trip.id}"); see("رحلة سعيدة"); tap("ابدأ المشاركة"); see("أهلك بتابعوا رحلتك"); shot("51-live-trip")
+        assertTrue(runBlocking { session.api.get<BookingBox>("/v1/bookings/${trip.id}").booking.sharing != null }); tap("وقّف"); see("شارك رحلتك مباشرة")
+        assertEquals(null, runBlocking { session.api.get<BookingBox>("/v1/bookings/${trip.id}").booking.sharing })
+    }
+
+    @Test fun assistantPlansAndOffers() {
+        start("dana@mishwar.jo"); runBlocking { session.api.call("POST", "/v1/users/me/ai-consent", body("accept" to true)); session.reload() }
+        go("assistant"); type2("بدي أروح عالعقبة 3 أيام، 4 أشخاص ومعي 200 دينار"); tapLabel(S.send.ar); see("خطة الطريق"); see("احجزها"); shot("52-assistant"); tap("احجزها"); see(S.protection.ar); assertEquals("book/{id}?start={start}&days={days}&plan={plan}", nav.currentDestination?.route)
     }
 
     @Test fun adminDesk() { start("admin@mishwar.jo"); go("admin"); see("Audit chain: intact"); shot("40-admin") }

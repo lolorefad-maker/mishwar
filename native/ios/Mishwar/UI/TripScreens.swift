@@ -3,21 +3,36 @@ import SwiftUI
 struct TripsScreen: View {
     @EnvironmentObject private var session: Session
     @EnvironmentObject private var nav: Nav
+    @EnvironmentObject private var tabs: Tabs
     @State private var side = "guest"; @State private var trips: [Booking]?; @State private var problem: String?
     var body: some View {
-        if session.me == nil { SignInFirst(title: S.trips()) } else {
+        if session.me == nil { SignInFirst(title: S.trips(), text: L("حجوزاتك ومواعيد الاستلام والعقود كلها بمكان واحد.", "Your bookings, pick-up times and agreements in one place."), type: "van") } else {
             Page {
                 H1(S.trips()); HStack { Chip(S.asRenter(), on: side == "guest") { side = "guest" }; Chip(S.asHost(), on: side == "host") { side = "host" } }; ErrorBox(problem)
-                if let trips { if trips.isEmpty { EmptyNote(S.noTrips()) }; ForEach(trips) { row($0) } } else if problem == nil { Spinner() }
+                if let trips { if trips.isEmpty { EmptyNote(S.noTrips()); Btn(S.explore()) { tabs.at = 0 } }; ForEach(Array(trips.enumerated()), id: \.element.id) { i, b in TripTicket(b: b) { nav.go(.trip(b.id)) }.rise(i) } } else if problem == nil { Spinner() }
             }.load($trips, $problem, id: side) { let r: Items<Booking> = try await session.api.get("/v1/bookings?as=\(side)"); return r.items }
         }
     }
-    private func row(_ b: Booking) -> some View {
-        Button { nav.go(.trip(b.id)) } label: {
-            HStack(spacing: 12) { CarHero(car: b.car, height: 116).frame(width: 110); VStack(alignment: .leading, spacing: 4) { Txt(b.car.title, 15, .bold); Muted(date(b.startAt), 12); HStack { StatusPill(b.status); Spacer(); Txt(money(b.price.total), 15, .bold) }; Muted(b.other.name, 12) }.padding(.trailing, 12) }.background(P.card).clipShape(RoundedRectangle(cornerRadius: 20))
-        }.buttonStyle(.plain)
+}
+/// A trip as a boarding pass: the car, a tear line, then pick-up and return.
+private struct TripTicket: View {
+    let b: Booking; let action: () -> Void
+    private func end(_ label: String, _ at: String, _ side: HorizontalAlignment) -> some View { VStack(alignment: side, spacing: 0) { Muted(label); Txt(shortDay(at), 15, .bold); Muted(date(at, "HH:mm"), 14) }.frame(maxWidth: .infinity, alignment: side == .leading ? .leading : .trailing) }
+    private var tear: some View {
+        HStack(spacing: 0) { Circle().fill(P.bg).overlay(Circle().stroke(P.line)).frame(width: 22, height: 22).offset(x: -11); Line().stroke(P.line, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])).frame(height: 1.5); Circle().fill(P.bg).overlay(Circle().stroke(P.line)).frame(width: 22, height: 22).offset(x: 11) }
+    }
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                CarHero(car: b.car, height: 184).overlay(alignment: .topLeading) { StatusPill(b.status).background(P.card, in: Capsule()).padding(12) }
+                HStack { VStack(alignment: .leading, spacing: 0) { Txt(b.car.title, 18, .heavy).lineLimit(1); Muted(b.other.name, 14) }; Spacer(); Txt(money(b.price.total), 20, .heavy) }.padding(.horizontal, 18).padding(.top, 16).padding(.bottom, 8)
+                tear
+                HStack(spacing: 12) { end(S.pickup(), b.startAt, .leading); Image(systemName: "arrow.forward").foregroundStyle(P.primary); end(L("التسليم", "Return"), b.endAt, .trailing) }.padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 18)
+            }.panel()
+        }.buttonStyle(Press()).accessibilityIdentifier("trip-\(b.status)")
     }
 }
+private struct Line: SwiftUI.Shape { func path(in r: CGRect) -> Path { Path { $0.move(to: CGPoint(x: 0, y: r.midY)); $0.addLine(to: CGPoint(x: r.width, y: r.midY)) } } }
 
 struct TripScreen: View {
     let id: String
@@ -31,12 +46,12 @@ struct TripScreen: View {
     private var path: String { "/v1/bookings/\(id)" }
     var body: some View {
         LoadedPage(title: trip?.car.title ?? "", data: trip, problem: problem) { b in
-            summary(b); person(b); ErrorBox(task.error); decide(b)
+            Group { TripHero(b: b); person(b); shortcuts(b); help; next(b); ErrorBox(task.error); decide(b) }
             if b.role == "guest", b.status == "approved", let contract { agreement(b, contract) }
-            onTheRoad(b)
+            Group { SharePanel(b: b) { trip = $0 }; DamagePanel(b: b) { trip = $0 } }
             ChangePanel(b: b) { trip = $0 }; DriversPanel(b: b) { trip = $0 }; ChargesPanel(b: b) { trip = $0 }
-            if b.canReview { Btn(S.leaveReview(), icon: "star.fill", kind: .gold) { nav.go(.review(id)) } }
-            PriceCard(b: b); inspections(b)
+            Fold(title: L("الفاتورة", "Receipt"), icon: "doc.text") { PriceCard(b: b) }
+            if !b.inspections.isEmpty { Fold(title: L("صور الاستلام والتسليم", "Pick-up and return photos"), icon: "photo.on.rectangle") { inspections(b) } }
             if ["pending", "approved", "confirmed"].contains(b.status) { Btn(S.cancelTrip(), icon: "xmark.circle", kind: .ghost, busy: task.busy == "cancel") { cancelling = true } }
         }
         .load($trip, $problem, id: id) { let r: BookingBox = try await session.api.get(path); return r.booking }
@@ -53,26 +68,36 @@ struct TripScreen: View {
             let r: BookingBox = try await session.api.post("\(path)/pay", ["signature": signature.trimmingCharacters(in: .whitespaces), "contractHash": c.hash, "acceptTerms": true], headers: ["Idempotency-Key": payKey]); trip = r.booking
         }
     }
-    private func summary(_ b: Booking) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            CarHero(car: b.car, height: 150)
-            VStack(alignment: .leading, spacing: 8) { HStack { StatusPill(b.status); Spacer(); Muted("#\(b.id.prefix(8))", 12) }; Label { Txt(date(b.startAt), 15, .semibold) } icon: { Image(systemName: "arrow.forward.to.line").foregroundStyle(P.primary) }; Label { Txt(date(b.endAt), 15, .semibold) } icon: { Image(systemName: "flag.checkered").foregroundStyle(P.danger) }; if let a = b.deliveryAddress { Label { Txt(a) } icon: { Image(systemName: "mappin").foregroundStyle(P.muted) } } }.padding(14)
-        }.background(P.card).clipShape(RoundedRectangle(cornerRadius: 20))
-    }
     private func person(_ b: Booking) -> some View {
-        Card {
-            Muted(b.role == "host" ? S.asRenter() : S.hostedBy(), 12)
-            HStack { Button { nav.go(.user(b.other.id)) } label: { Txt(b.other.name, 17, .bold) }.buttonStyle(.plain); Spacer(); if let p = b.other.phone { Btn("\u{200E}\(p)", icon: "phone.fill", kind: .ghost, small: true) { call(p) } } }
-            if b.other.verified { Badges(["verified"]) }
-            Btn(S.chat(), icon: "bubble.left.and.bubble.right.fill", kind: .dark) { nav.go(.chat(id)) }
+        Button { nav.go(.user(b.other.id)) } label: { HStack(spacing: 12) { Initial(name: b.other.name, size: 46); VStack(alignment: .leading, spacing: 0) { Muted(b.role == "host" ? S.asRenter() : S.hostedBy(), 12); HStack(spacing: 6) { Txt(b.other.name, 17, .bold); if b.other.verified { Image(systemName: "checkmark.seal.fill").foregroundStyle(P.primary).accessibilityLabel(S.verified()) } } }; Spacer(); Muted("#\(b.id.prefix(8))", 12) } }.buttonStyle(Press())
+    }
+    private func upcoming(_ b: Booking) -> Bool { b.status == "confirmed" || b.status == "active" }
+    @ViewBuilder private func shortcuts(_ b: Booking) -> some View {
+        if !["cancelled", "declined", "expired"].contains(b.status) {
+            HStack(alignment: .top, spacing: 4) {
+                Quick(icon: "bubble.left.and.bubble.right.fill", label: S.chat()) { nav.go(.chat(id)) }
+                if let p = b.other.phone { Quick(icon: "phone.fill", label: L("اتصال", "Call")) { call(p) } }
+                if upcoming(b), b.deliveryAddress == nil, let p = b.pickup { Quick(icon: "location.fill", label: L("الاتجاهات", "Directions")) { if let u = URL(string: "https://maps.apple.com/?daddr=\(p.lat),\(p.lng)") { openURL(u) } } }
+                if upcoming(b) { Quick(icon: "exclamationmark.triangle.fill", label: "SOS", danger: true) { sos.toggle() } }
+            }
         }
+    }
+    @ViewBuilder private var help: some View {
+        if sos { Card(color: P.dangerSoft) { Txt(S.emergency(), 15, .bold); Flow { ForEach(["sos", "accident", "breakdown", "theft"], id: \.self) { k in Chip(k == "sos" ? "SOS" : S.get(k)()) { report(k) } } }; Btn("911", icon: "phone.fill", kind: .danger) { call("911") } } }
+    }
+    @ViewBuilder private func next(_ b: Booking) -> some View {
+        if b.role == "guest", b.status == "pending" { NextStep(icon: "hourglass", title: L("بانتظار رد المالك", "Waiting for the owner"), text: L("عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.", "Owners usually reply within hours. You have not been charged.")) }
+        else if b.role == "guest", b.status == "approved" { NextStep(icon: "signature", title: L("آخر خطوة: وقّع وادفع", "Last step: sign and pay"), text: L("المالك وافق. وقّع العقد تحت وادفع لتأكيد الحجز.", "The owner said yes. Sign the contract below and pay to confirm.")) }
+        else if b.status == "confirmed" { NextStep(icon: "camera.fill", title: L("جاهز للاستلام", "Ready for pick-up"), text: L("صوّر السيارة من 4 جهات عند الاستلام، بتحميك وبتحمي المالك.", "Photograph the car from 4 sides at pick-up. It protects you both."), button: S.checkin()) { nav.go(.inspection(id, "checkin")) } }
+        else if b.status == "active" { NextStep(icon: "flag.fill", title: L("رحلة سعيدة", "Enjoy the drive"), text: L("لما ترجع السيارة، صوّرها وسلّمها من هون.", "When the car is back, photograph it and check out here."), button: S.checkout()) { nav.go(.inspection(id, "checkout")) } }
+        else if b.canReview { NextStep(icon: "star.fill", title: L("كيف كانت الرحلة؟", "How was the trip?"), text: L("تقييمك بيساعد الكل يختار صح.", "Your review helps everyone choose well."), button: S.leaveReview()) { nav.go(.review(id)) } }
     }
     @ViewBuilder private func decide(_ b: Booking) -> some View {
         if b.status == "pending" {
             if b.role == "host" {
                 if let r = b.risk { Card(color: r.score >= 50 ? P.goldSoft : P.primarySoft) { Txt("\(L("مؤشر الثقة", "Trust check")): \(100 - r.score)/100", 15, .bold); if !r.flags.isEmpty { Muted(r.flags.joined(separator: " · ")) } } }
                 HStack { Btn(S.accept(), icon: "checkmark", busy: task.busy == "yes") { act("yes", "/respond", ["accept": true]) }; Btn(S.decline(), kind: .ghost, busy: task.busy == "no") { act("no", "/respond", ["accept": false]) } }
-            } else { Card { Txt(L("⏳ أرسلنا طلبك للمالك. عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.", "⏳ Request sent. Owners usually reply within hours. You have not been charged.")) } }
+            }
         }
     }
     private func agreement(_ b: Booking, _ c: Contract) -> some View {
@@ -83,17 +108,9 @@ struct TripScreen: View {
             Btn("\(S.pay()) · \(money(b.price.total))", icon: "lock.fill", busy: task.busy == "pay") { pay(b, c) }.disabled(signature.trimmingCharacters(in: .whitespaces).count < 2)
         }
     }
-    @ViewBuilder private func onTheRoad(_ b: Booking) -> some View {
-        if b.status == "confirmed" || b.status == "active" {
-            if let p = b.pickup, b.deliveryAddress == nil { Btn(L("الاتجاهات لمكان الاستلام", "Directions to pick-up"), icon: "location.fill", kind: .ghost) { if let u = URL(string: "https://maps.apple.com/?daddr=\(p.lat),\(p.lng)") { openURL(u) } } }
-            if b.status == "confirmed" { Btn(S.checkin(), icon: "camera.fill") { nav.go(.inspection(id, "checkin")) } } else { Btn(S.checkout(), icon: "flag.fill") { nav.go(.inspection(id, "checkout")) } }
-            Btn(S.sos(), icon: "exclamationmark.triangle.fill", kind: .danger) { sos.toggle() }
-            if sos { Card(color: P.dangerSoft) { Txt(S.emergency(), 15, .bold); Flow { ForEach(["sos", "accident", "breakdown", "theft"], id: \.self) { k in Chip(k == "sos" ? "SOS" : S.get(k)()) { report(k) } } }; Btn("911", icon: "phone.fill", kind: .danger) { call("911") } } }
-        }
-    }
     private func inspections(_ b: Booking) -> some View {
         ForEach(b.inspections, id: \.chain_hash) { i in
-            Card {
+            VStack(alignment: .leading, spacing: 8) {
                 HStack { Txt(i.phase == "checkin" ? S.checkin() : S.checkout(), 15, .bold); Spacer(); Muted(date(i.created_at), 12) }; Muted("\(S.odometer()): \(i.odometer ?? 0) · \(S.fuelLevel()): \(i.fuel_level ?? 0)%")
                 ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: 6) { ForEach(i.photos, id: \.url) { p in AsyncImage(url: URL(string: p.url)) { $0.resizable().scaledToFill() } placeholder: { P.chip }.frame(width: 90, height: 70).clipShape(RoundedRectangle(cornerRadius: 8)) } } }
                 Muted("🔐 \(i.chain_hash.prefix(20))…", 11)
@@ -105,7 +122,7 @@ private struct PriceCard: View {
     let b: Booking
     var body: some View {
         let p = b.price
-        Card {
+        VStack(alignment: .leading, spacing: 10) {
             Group { Pair("\(money(p.subtotal / Double(max(1, b.days)))) × \(b.days)", money(p.subtotal)); if p.discount > 0 { Pair(S.discount(), "-\(money(p.discount))") }; Pair(S.serviceFee(), money(p.serviceFee)); Pair("\(S.insuranceFee()) (\(S.get(p.insurancePlan)()))", money(p.insuranceFee)); if p.deliveryFee > 0 { Pair(S.deliveryFee(), money(p.deliveryFee)) } }
             Group { ForEach(p.extras, id: \.key) { Pair($0.label.text, money($0.amount)) }; if p.promoDiscount > 0 { Pair(p.promoCode ?? "", "-\(money(p.promoDiscount))") }; if p.creditUsed > 0 { Pair(L("رصيد", "Credit"), "-\(money(p.creditUsed))") } }
             Divider(); Pair(S.total(), money(p.total), bold: true); if b.role == "host" { Pair(L("أرباحك الصافية", "You earn"), money(b.hostEarns), bold: true) }; if let r = b.refundAmount { Pair(S.refund(), money(r)) }

@@ -156,7 +156,7 @@ object S {
     val `aiConsentBody` = T("المساعد بيستخدم خدمة ذكاء اصطناعي خارجية (Anthropic Claude). رسائلك ومعلومات رحلاتك بتنرسل لها لتجهيز الرد فقط، وما بتنستخدم لتدريب النماذج. بتقدر توقف الإذن من الإعدادات بأي وقت.", "The assistant uses an external AI service (Anthropic Claude). Your messages and trip info are sent to it only to answer you, not to train models. You can turn this off in Settings any time.")
     val `allow` = T("موافق", "Allow")
     val `notNow` = T("مش هلأ", "Not now")
-    val `suggestions` = T("معي 100 دينار ل 3 أيام بعمان|سيارة عائلية 7 ركاب للعقبة|شو سياسة الإلغاء؟|كيف بعرض سيارتي؟", "100 JOD for 3 days in Amman|7-seater for a family trip to Aqaba|What is the cancellation policy?|How do I list my car?")
+    val `suggestions` = T("معي 100 دينار ل 3 أيام بعمان|رحلة لوادي رم 3 أيام 6 أشخاص|قارن سيارات بعمان ليومين|نبهني إذا نزلت سيارة فان بأقل من 40 دينار لليوم|تذكر إحنا 5 أشخاص", "100 JOD for 3 days in Amman|Road trip to Wadi Rum, 3 days, 6 people|Compare cars in Amman for 2 days|Alert me when a van under 40 JOD/day shows up|Remember we are 5 people")
     val `settings` = T("الإعدادات", "Settings")
     val `security` = T("الأمان", "Security")
     val `privacy` = T("الخصوصية والبيانات", "Privacy & data")
@@ -241,4 +241,24 @@ object S {
         T("الخصوصية", "Privacy") to T("بنجمع بس اللي بنحتاجه: بيانات الحساب، وثائق التحقق (مشفّرة وبتنحذف بعد التحقق)، بيانات الرحلات والدفع (بدون رقم البطاقة)، والموقع وقت صور الاستلام/التسليم والطوارئ فقط. ما منبيع بياناتك. المساعد الذكي بيستخدم Anthropic لمعالجة رسائلك فقط بعد موافقتك. بتقدر تنزّل بياناتك أو تحذف حسابك من الإعدادات.", "We collect only what we need: account data, verification documents (encrypted, deleted after the check), trip and payment data (never your card number), and location only for pick-up/return photos and emergencies. We never sell your data. The AI assistant uses Anthropic to process your messages only after you allow it. Download your data or delete your account from Settings."),
         T("التواصل", "Contact") to T("support@mishwar.jo", "support@mishwar.jo"),
     )
+    /** Photographers of the demo car photos; their licences ask us to name them. */
+    val credits = listOf(
+        PhotoCredit("Toyota Camry", "22 Toyota Camry LE", "HJUdall", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "https://commons.wikimedia.org/wiki/File:22_Toyota_Camry_LE.jpg"),
+        PhotoCredit("Hyundai Elantra", "2023 Hyundai Elantra Limited in Silver, front left, 04-04-2026", "Cutlass", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "https://commons.wikimedia.org/wiki/File:2023_Hyundai_Elantra_Limited_in_Silver,_front_left,_04-04-2026.jpg"),
+        PhotoCredit("Mercedes-Benz E-Class", "Mercedes-AMG E 53 (W213) Facelift IMG 3404", "Alexander Migl", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Mercedes-AMG_E_53_(W213)_Facelift_IMG_3404.jpg"),
+        PhotoCredit("Kia Picanto", "2022 Kia Picanto GT-Line 1.0 Front", "Vauxford", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2022_Kia_Picanto_GT-Line_1.0_Front.jpg"),
+        PhotoCredit("Toyota Land Cruiser", "2020 Toyota Land Cruiser J200 4.5 Platinum Edition V8 (1)", "Ethan Llamas", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2020_Toyota_Land_Cruiser_J200_4.5_Platinum_Edition_V8_(1).jpg"),
+        PhotoCredit("Nissan Sunny", "2023 Nissan Almera 1.0 VL Turbo in Moon Pearl Gray, 06-20-2024", "Ethan Llamas", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2023_Nissan_Almera_1.0_VL_Turbo_in_Moon_Pearl_Gray,_06-20-2024.jpg"),
+        PhotoCredit("Hyundai Tucson", "2021 Hyundai Tucson Ultimate T-GDi MHEV 1.6 Front", "Vauxford", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2021_Hyundai_Tucson_Ultimate_T-GDi_MHEV_1.6_Front.jpg"),
+        PhotoCredit("Kia Carnival", "2023 Kia Carnival LX, front right, 02-06-2023", "MercurySable99", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2023_Kia_Carnival_LX,_front_right,_02-06-2023.jpg"),
+        PhotoCredit("Mitsubishi L200", "2019 Mitsubishi L200 Warrior DI-D 2.3 Front", "Vauxford", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2019_Mitsubishi_L200_Warrior_DI-D_2.3_Front.jpg"),
+        PhotoCredit("Tesla Model 3", "2019 Tesla Model 3 Standard Range Plus RWD in Pearl White Multi-Coat, front left", "Ethan Llamas", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2019_Tesla_Model_3_Standard_Range_Plus_RWD_in_Pearl_White_Multi-Coat,_front_left.jpg"),
+        PhotoCredit("Toyota Prius", "2019 Toyota Prius, Front Left, 09-01-2020", "SsmIntrigue", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2019_Toyota_Prius,_Front_Left,_09-01-2020.jpg"),
+        PhotoCredit("BYD Atto 3", "2023 BYD ATTO 3 Ultra front", "LuvsMG481", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2023_BYD_ATTO_3_Ultra_front.jpg"),
+        PhotoCredit("Volkswagen Golf GTI", "2020 Volkswagen Golf GTi TSi S-A 2.0 Front", "John Kalinga", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2020_Volkswagen_Golf_GTi_TSi_S-A_2.0_Front.jpg"),
+        PhotoCredit("Toyota Hilux", "2024 Toyota Hilux 2.4 E 4x2 in Attitude Black Mica, 06-08-2024", "Ethan Llamas", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2024_Toyota_Hilux_2.4_E_4x2_in_Attitude_Black_Mica,_06-08-2024.jpg"),
+        PhotoCredit("Hyundai Accent", "2021 Hyundai Accent SE in Olympus Silver, front left, 08-30-2026", "Cutlass", "CC0", "http://creativecommons.org/publicdomain/zero/1.0/deed.en", "https://commons.wikimedia.org/wiki/File:2021_Hyundai_Accent_SE_in_Olympus_Silver,_front_left,_08-30-2026.jpg"),
+        PhotoCredit("Kia Sportage", "2023 Kia Sportage LX in Gravity Grey, Front Left, 05-22-2022", "Elise240SX", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:2023_Kia_Sportage_LX_in_Gravity_Grey,_Front_Left,_05-22-2022.jpg"),
+    )
 }
+data class PhotoCredit(val car: String, val title: String, val creator: String, val license: String, val licenseUrl: String, val page: String)

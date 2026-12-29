@@ -19,7 +19,7 @@ struct AuthScreen: View {
     }
     private var form: some View {
         Page(title: creating ? S.signUp() : S.signIn()) {
-            Muted(S.tagline(), 15); apple
+            LangSwitch(); Muted(S.tagline(), 15); apple
             if creating { Field(label: S.name(), text: $name, content: .name, caps: .words, limit: 80) }
             Field(label: S.email(), text: $email, keyboard: .emailAddress, content: .username, caps: .never); Field(label: S.password(), text: $password, hint: creating ? S.passwordHint() : nil, content: creating ? .newPassword : .password, secure: true, caps: .never, limit: 128)
             if creating { Field(label: L("كود دعوة (اختياري)", "Invite code (optional)"), text: $invite, caps: .characters, limit: 12); Switcher(label: S.acceptTerms(), on: $terms); Button { nav.go(.legal) } label: { Txt(S.terms(), 14, .semibold, P.primary) } }
@@ -83,28 +83,32 @@ struct ProfileScreen: View {
     @StateObject private var task = Runner()
     private var language: some View { ListItem("globe", S.language()) { session.use(lang: session.arabic ? "en" : "ar") } }
     private var terms: some View { ListItem("doc.text", S.terms()) { nav.go(.legal) } }
+    private var credits: some View { ListItem("camera.fill", L("حقوق الصور", "Photo credits")) { nav.go(.credits) } }
     var body: some View {
-        Page {
-            if let me = session.me { header(me); if me.user.kycStatus != "verified" { verify(me.user) }; links(me.user); Btn(S.signOut(), icon: "rectangle.portrait.and.arrow.forward", kind: .ghost, busy: task.busy != nil) { task.run { try await session.signOut() } } } else {
-                H1(S.profile()); Card { Txt(S.tagline()); Btn(S.signIn()) { nav.go(.auth) } }; Card { language; Divider(); terms }
+        if let me = session.me {
+            Page {
+                header(me); if me.user.kycStatus != "verified" { verify(me.user) }; links(me.user); Btn(S.signOut(), icon: "rectangle.portrait.and.arrow.forward", kind: .ghost, busy: task.busy != nil) { task.run { try await session.signOut() } }
+                Centered("Mishwar v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · 🇯🇴")
             }
-            Centered("Mishwar v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") · 🇯🇴")
-        }
+        } else { SignInFirst(title: S.profile(), text: S.tagline(), type: "sports") { Card { language; Divider(); terms; Divider(); credits } } }
     }
+    private func average(_ s: Score) -> String { s.count > 0 ? String(format: "%.1f", s.avg) : "—" }
+    private func stat(_ value: String, _ label: String) -> some View { VStack(alignment: .leading, spacing: 0) { Txt(value, 24, .heavy, .white); Txt(label, 13, .regular, Night.muted) }.frame(maxWidth: .infinity, alignment: .leading) }
     private func header(_ me: Me) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) { Initial(name: me.user.name, size: 58, back: P.primary, front: P.onPrimary); VStack(alignment: .leading) { Txt(me.user.name, 20, .heavy, .white); Txt(me.user.email ?? "", 13, .regular, .white.opacity(0.75)) } }
-            HStack { VStack(alignment: .leading) { Txt("\(S.asHost()) ★ \(number(me.asHost.avg)) (\(me.asHost.count))", 13, .regular, .white); Txt("\(S.asRenter()) ★ \(number(me.asGuest.avg)) (\(me.asGuest.count))", 13, .regular, .white) }; Spacer(); Txt("⭐ \(me.user.points) \(S.points())", 13, .heavy, .white).padding(.horizontal, 12).padding(.vertical, 6).background(P.gold, in: Capsule()) }
-            Badges(me.badges); Button { nav.go(.user(me.user.id)) } label: { Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 13, .bold, .white).padding(.vertical, 6) }
-        }.frame(maxWidth: .infinity, alignment: .leading).padding(18).background(P.hero, in: RoundedRectangle(cornerRadius: 28))
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 16) { Initial(name: me.user.name, size: 68, back: .white, front: Night.base); VStack(alignment: .leading) { Txt(me.user.name, 23, .heavy, .white); Txt(me.user.email ?? "", 14, .regular, Night.muted).lineLimit(1) } }
+            Badges(me.badges)
+            HStack { stat(average(me.asGuest), S.asRenter()); stat(average(me.asHost), S.asHost()); stat("\(me.user.points)", S.points()) }
+            Button { nav.go(.user(me.user.id)) } label: { Txt(L("ملفي العام والرد على التقييمات", "My public profile and review replies"), 14, .semibold, .white).frame(maxWidth: .infinity, minHeight: 46).overlay(Capsule().stroke(.white.opacity(0.28))).contentShape(Capsule()) }.buttonStyle(Press())
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(22).background(LinearGradient(stops: [.init(color: Night.base, location: 0.25), .init(color: hex(0x2B2A4A), location: 0.75), .init(color: hex(0x8E5550), location: 1)], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 32))
     }
     private func verify(_ u: User) -> some View { Card(color: P.goldSoft) { Txt("\(S.verifyTitle()) — \(u.kycStatus == "pending" ? S.pending() : S.notVerified())", 15, .bold); if let n = u.kycNote { Txt(n, 13) }; if u.kycStatus != "pending" { Btn(S.verifyTitle(), icon: "person.text.rectangle") { nav.go(.verify) } } } }
     @ViewBuilder private func links(_ u: User) -> some View {
         Card { ListItem("car.fill", S.hostMode(), sub: S.becomeHost()) { nav.go(.host) }; Divider(); ListItem("plus.circle.fill", S.newCar()) { nav.go(u.kycStatus == "verified" ? .newCar : .verify) } }
-        Card { ListItem("gift.fill", L("الرصيد والمكافآت", "Credit and rewards"), sub: "\(money(u.credit)) · \(L("ادعُ أصحابك", "invite friends"))") { nav.go(.rewards) }; Divider(); ListItem("heart.fill", L("المفضلة", "Favourites")) { nav.go(.favorites) } }
+        Card { ListItem("gift.fill", L("الرصيد والمكافآت", "Credit and rewards"), sub: "\(money(u.credit)) · \(L("ادعُ أصحابك", "invite friends"))") { nav.go(.rewards) }; Divider(); ListItem("heart.fill", L("المفضلة", "Favourites")) { nav.go(.favorites) }; Divider(); ListItem("bell.fill", L("تنبيهات الأسعار", "Price alerts"), sub: L("نخبرك لما تنزل سيارة على ذوقك", "Get told when the right car shows up")) { nav.go(.alerts) } }
         Card {
             ListItem("checkmark.shield.fill", S.security(), sub: "\(S.twoFactor()): \(u.mfaEnabled ? "✓" : "—")") { nav.go(.security) }; Divider(); ListItem("lock.fill", S.privacy()) { nav.go(.privacy) }; Divider(); language; Divider()
-            ListItem("questionmark.circle", S.support(), sub: "support@mishwar.jo") { if let u = URL(string: "mailto:support@mishwar.jo") { openURL(u) } }; Divider(); terms; if u.role == "admin" { Divider(); ListItem("wrench.and.screwdriver.fill", "Admin") { nav.go(.admin) } }
+            ListItem("questionmark.circle", S.support(), sub: "support@mishwar.jo") { if let u = URL(string: "mailto:support@mishwar.jo") { openURL(u) } }; Divider(); terms; Divider(); credits; if u.role == "admin" { Divider(); ListItem("wrench.and.screwdriver.fill", "Admin") { nav.go(.admin) } }
         }
     }
 }
@@ -149,7 +153,7 @@ struct InboxScreen: View {
             Txt(n.title, 15, .bold); Muted(n.body, 14)
             if let trip = n.data?.driverInvite { if answered.contains(n.id) { Txt("✓", 15, .bold, P.primary) } else { HStack { Btn(S.accept(), small: true) { answer(n, trip, true) }; Btn(S.decline(), kind: .ghost, small: true) { answer(n, trip, false) } } } }
             Muted(date(n.created_at), 11)
-        }.onTapGesture { if let id = n.data?.bookingId { nav.go(.trip(id)) } }
+        }.onTapGesture { if let id = n.data?.bookingId { nav.go(.trip(id)) } else if let id = n.data?.carId { nav.go(.car(id)) } }
     }
     private func answer(_ n: Notice, _ trip: String, _ yes: Bool) { task.run { try await session.api.call("POST", "/v1/bookings/\(trip)/drivers/respond", ["accept": yes]); answered.insert(n.id) } }
 }
@@ -227,40 +231,3 @@ struct PrivacyScreen: View {
     }
 }
 struct LegalScreen: View { var body: some View { Page(title: S.terms()) { ForEach(S.legal, id: \.0) { part in Card { H2(part.0()); Txt(part.1()) } } } } }
-
-// ---------------- Assistant ----------------
-struct AssistantScreen: View {
-    let leave: () -> Void
-    private struct Turn: Identifiable { let id = UUID(); let mine: Bool; let text: String; var cars: [Car] = [] }
-    @EnvironmentObject private var session: Session
-    @StateObject private var task = Runner()
-    @State private var turns: [Turn] = []; @State private var text = ""
-    var body: some View { if let me = session.me { if me.user.aiConsent { chat } else { consent } } else { SignInFirst(title: S.assistantTitle()) } }
-    /// App Store 5.1.2(i): permission first, before any message goes to an outside AI service.
-    private var consent: some View {
-        Page {
-            Image(systemName: "sparkles").font(.system(size: 56)).foregroundStyle(P.primary).frame(maxWidth: .infinity).padding(.top, 40); Txt(S.assistantTitle(), 22, .heavy).frame(maxWidth: .infinity); Card { Txt(S.aiConsentTitle(), 15, .bold); Txt(S.aiConsentBody()) }; ErrorBox(task.error)
-            Btn(S.allow(), icon: "checkmark", busy: task.busy != nil) { task.run { try await session.api.call("POST", "/v1/users/me/ai-consent", ["accept": true]); await session.reload() } }; Btn(S.notNow(), kind: .ghost, action: leave)
-        }
-    }
-    private func send(_ said: String) {
-        let clean = said.trimmingCharacters(in: .whitespacesAndNewlines); guard !clean.isEmpty, task.busy == nil else { return }
-        turns.append(Turn(mine: true, text: clean)); text = ""
-        let history = turns.suffix(12).map { ["role": $0.mine ? "user" : "assistant", "content": String($0.text.prefix(2000))] }
-        task.run { let r: AgentReply = try await session.api.post("/v1/agent/chat", ["messages": history]); turns.append(Turn(mine: false, text: r.reply, cars: r.cars)) }
-    }
-    private var chat: some View {
-        VStack(spacing: 0) {
-            HStack { Image(systemName: "sparkles").font(.system(size: 26)).foregroundStyle(P.primary); VStack(alignment: .leading) { Txt(S.assistantTitle(), 18, .heavy); Muted("AI · \(L("ممكن يغلط، تأكد من التفاصيل قبل الحجز", "May make mistakes. Check details before booking"))", 12) }; Spacer() }.padding(16)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    bubble(false, S.assistantHello()); if turns.isEmpty { ForEach(S.suggestions().components(separatedBy: "|"), id: \.self) { s in Button { send(s) } label: { Txt(s, 14, .semibold, P.primary).padding(.horizontal, 14).padding(.vertical, 10).background(P.primarySoft, in: Capsule()) }.buttonStyle(.plain) } }
-                    ForEach(turns) { t in bubble(t.mine, t.text); if !t.cars.isEmpty { ScrollView(.horizontal, showsIndicators: false) { HStack(alignment: .top, spacing: 10) { ForEach(t.cars) { CarCard(car: $0, height: 130).frame(width: 260) } } } } }
-                    if task.busy != nil { HStack { ProgressView(); Muted(L("عم دوّرلك…", "Looking…"), 15) } }; ErrorBox(task.error)
-                }.padding(.horizontal, 16)
-            }.defaultScrollAnchor(.bottom)
-            Composer(text: $text, hint: L("مثلاً: معي 80 دينار ليومين بالعقبة", "e.g. 80 JOD for 2 days in Aqaba"), limit: 2000) { send(text) }
-        }.background(P.bg)
-    }
-    private func bubble(_ mine: Bool, _ text: String) -> some View { Txt(text, 15, .regular, mine ? P.bg : P.text).padding(14).background(mine ? P.ink : P.card, in: RoundedRectangle(cornerRadius: 20)).frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading) }
-}

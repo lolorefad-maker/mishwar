@@ -1,5 +1,19 @@
 package jo.mishwar.app.ui
 
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -131,7 +145,7 @@ class Task(private val scope: CoroutineScope) {
     Scaffold(topBar = { TopBar(title) }, containerColor = P.bg) { pad -> Page(Modifier.padding(pad), content) }
 }
 @Composable fun Page(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.fillMaxSize().background(P.bg).imePadding().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 24.dp), Arrangement.spacedBy(14.dp), content = content)
+    Column(modifier.fillMaxSize().background(P.bg).imePadding().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = 24.dp + LocalTabSpace.current), Arrangement.spacedBy(14.dp), content = content)
 }
 /** A screen that shows its data, or a spinner, or what went wrong. */
 @Composable fun <A : Any> LoadedScreen(title: String, data: Loaded<A>, content: @Composable ColumnScope.(A) -> Unit) = Screen(title) {
@@ -150,14 +164,36 @@ class Task(private val scope: CoroutineScope) {
 }
 @Composable fun Divider() = HorizontalDivider(color = P.line)
 
+/** Touch that answers: the surface gives a little while pressed. */
+@Composable fun Modifier.tap(label: String? = null, onClick: () -> Unit): Modifier {
+    val source = remember { MutableInteractionSource() }; val pressed by source.collectIsPressedAsState(); val k by animateFloatAsState(if (pressed) 0.97f else 1f, label = "press")
+    return graphicsLayer { scaleX = k; scaleY = k }.clickable(source, null, role = Role.Button, onClick = onClick).then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier)
+}
+/** Content that rises into place when it first appears. */
+@Composable fun Rise(index: Int = 0, content: @Composable () -> Unit) {
+    val v = remember { Animatable(0f) }; LaunchedEffect(Unit) { v.animateTo(1f, tween(420, minOf(index, 6) * 60, EaseOutCubic)) }
+    Box(Modifier.graphicsLayer { alpha = v.value; translationY = (1 - v.value) * 18.dp.toPx() }) { content() }
+}
+/** Bottom sheet with a scrolling body and a button that always stays in reach. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable fun Sheet(title: String, onClose: () -> Unit, footer: @Composable () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(onClose, sheetState = rememberModalBottomSheetState(true), containerColor = P.bg) {
+    Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp)) { Txt(title, 24, HEAVY); content() }
+    Box(Modifier.padding(horizontal = 20.dp, vertical = 14.dp)) { footer() }
+}
+/** Light clock and battery while a dark picture is behind them. */
+@Composable fun LightClock(on: Boolean) {
+    val window = LocalActivity.current?.window ?: return; val night = isSystemInDarkTheme()
+    DisposableEffect(on, night) { val bars = WindowCompat.getInsetsController(window, window.decorView); bars.isAppearanceLightStatusBars = !on && !night; onDispose { bars.isAppearanceLightStatusBars = !night } }
+}
+
 // ---------------- Text ----------------
 @Composable fun Txt(text: String, size: Int = 15, weight: FontWeight = FontWeight.Normal, color: Color = P.text, modifier: Modifier = Modifier, center: Boolean = false, max: Int = Int.MAX_VALUE, style: TextStyle = TextStyle.Default) =
-    Text(text, modifier, color, fontSize = size.sp, fontWeight = weight, lineHeight = (size * 1.45).sp, textAlign = if (center) TextAlign.Center else TextAlign.Start, maxLines = max, overflow = TextOverflow.Ellipsis, style = style)
+    Text(text, modifier, color, fontSize = size.sp, fontWeight = weight, fontFamily = style.fontFamily ?: if (weight == HEAVY) DISPLAY else BODY, lineHeight = (size * if (weight == HEAVY) 1.35 else 1.5).sp, textAlign = if (center) TextAlign.Center else TextAlign.Start, maxLines = max, overflow = TextOverflow.Ellipsis, style = style)
 /** Text written by people: Arabic reads right to left even in the English app, and the other way round. */
 @Composable fun Said(text: String, size: Int = 15, color: Color = P.text) = Txt(text, size, color = color, style = TextStyle(textDirection = TextDirection.Content))
 @Composable fun Muted(text: String, size: Int = 13, modifier: Modifier = Modifier, center: Boolean = false) = Txt(text, size, color = P.muted, modifier = modifier, center = center)
-@Composable fun H1(text: String) = Txt(text, 26, HEAVY)
-@Composable fun H2(text: String) = Txt(text.replaceFirstChar { it.uppercase() }, 18, BOLD)
+@Composable fun H1(text: String) = Txt(text, 28, HEAVY)
+@Composable fun H2(text: String) = Txt(text.replaceFirstChar { it.uppercase() }, 20, HEAVY)
 @Composable fun Pair(label: String, value: String, bold: Boolean = false, color: Color = P.text) = Between { Txt(label, color = if (bold) P.text else P.muted, weight = if (bold) BOLD else FontWeight.Normal, modifier = Modifier.weight(1f)); Txt(value, if (bold) 17 else 15, if (bold) HEAVY else SEMI, color) }
 @Composable fun ErrorBox(text: String?) { if (text != null) Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(P.dangerSoft).padding(12.dp)) { Txt(text, 14, color = P.danger) } }
 @Composable fun Empty(text: String, icon: ImageVector = Icons.Rounded.DirectionsCar) = Column(Modifier.fillMaxWidth().padding(32.dp), Arrangement.spacedBy(10.dp), Alignment.CenterHorizontally) { Icon(icon, null, Modifier.size(44.dp), P.muted); Muted(text, 15, center = true) }
@@ -171,7 +207,7 @@ enum class Kind { Primary, Ghost, Danger, Dark, Gold }
         ButtonDefaults.buttonColors(bg, fg, bg.copy(alpha = bg.alpha * 0.45f), fg.copy(alpha = 0.6f)), border = if (kind == Kind.Ghost) BorderStroke(1.dp, P.line) else null, contentPadding = PaddingValues(horizontal = if (small) 14.dp else 18.dp)) {
         if (busy) CircularProgressIndicator(Modifier.size(20.dp), fg, 2.dp) else Line {
             if (icon != null) Icon(icon, null, Modifier.size(if (small) 16.dp else 18.dp))
-            Text(title, fontWeight = BOLD, fontSize = if (small) 14.sp else 16.sp, maxLines = 1)
+            Txt(title, if (small) 14 else 16, BOLD, LocalContentColor.current, max = 1)
         }
     }
 }

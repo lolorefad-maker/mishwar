@@ -33,13 +33,15 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [ar, en]
         API_URL: $(API_URL)
+        UIAppFonts: [alexandria_bold.ttf, plex_regular.ttf, plex_semibold.ttf, plex_bold.ttf]
         UILaunchScreen: {}
+        UIViewControllerBasedStatusBarAppearance: false
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         ITSAppUsesNonExemptEncryption: false
         NSAppTransportSecurity: { NSAllowsLocalNetworking: true }
         NSCameraUsageDescription: Mishwar uses the camera to photograph your ID and driving licence for verification, and to record the car's condition at pick-up and return.
-        NSLocationWhenInUseUsageDescription: Your location is attached to pick-up and return photos and to SOS reports so help can find you.
+        NSLocationWhenInUseUsageDescription: Your location is attached to pick-up and return photos and to SOS reports so help can find you, and is shown to the people you choose while you share a trip live.
         NSFaceIDUsageDescription: Use Face ID to lock Mishwar and confirm payments.
   MishwarTests:
     type: bundle.unit-test
@@ -47,7 +49,14 @@ targets:
     sources: [MishwarTests]
     dependencies: [{ target: Mishwar }]
     settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
+  # Needs the server on http://localhost:4700 with the demo data.
+  MishwarUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [MishwarUITests]
+    dependencies: [{ target: Mishwar }]
+    settings: { base: { GENERATE_INFOPLIST_FILE: YES } }
 schemes:
   Mishwar:
-    build: { targets: { Mishwar: all, MishwarTests: [test] } }
-    test: { targets: [MishwarTests] }
+    build: { targets: { Mishwar: all, MishwarTests: [test], MishwarUITests: [test] } }
+    test: { targets: [MishwarTests, MishwarUITests] }

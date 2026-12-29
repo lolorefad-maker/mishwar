@@ -1,5 +1,16 @@
 package jo.mishwar.app.ui
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.HourglassTop
+import androidx.compose.material.icons.rounded.Draw
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.PhotoLibrary
 import android.Manifest
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -83,22 +94,35 @@ import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.delay
 
-@Composable fun SignInFirst(title: String) {
+/** What a tab shows before signing in: the brand scene, one line on why, and the button. */
+@Composable fun SignInFirst(title: String, text: String = S.signInNeeded(), type: String = "suv", more: @Composable () -> Unit = {}) {
     val nav = LocalNav.current
-    Page(Modifier.statusBarsPadding()) { H1(title); Empty(S.signInNeeded(), Icons.Rounded.Lock); Btn(S.signIn()) { nav.navigate("auth") } }
+    Page(Modifier.statusBarsPadding()) { H1(title); Box(Modifier.clip(RoundedCornerShape(32.dp))) { DuskScene(Modifier.fillMaxWidth().height(360.dp), type, road = 100); Column(Modifier.fillMaxWidth().height(360.dp).padding(22.dp), Arrangement.SpaceBetween) { Txt(text, 20, HEAVY, Color.White); Btn(S.signIn()) { nav.navigate("auth") } } }; more() }
 }
 
 @Composable fun TripsScreen() {
-    val session = LocalSession.current; val nav = LocalNav.current; if (session.me == null) return SignInFirst(S.trips())
+    val session = LocalSession.current; val nav = LocalNav.current; if (session.me == null) return SignInFirst(S.trips(), L("حجوزاتك ومواعيد الاستلام والعقود كلها بمكان واحد.", "Your bookings, pick-up times and agreements in one place."), "van")
     var side by rememberSaveable { mutableStateOf("guest") }; val data = rememberLoad(side) { session.api.get<Items<Booking>>("/v1/bookings?as=$side").items }
     Page(Modifier.statusBarsPadding()) {
         H1(S.trips()); Line { Chip(S.asRenter(), side == "guest") { side = "guest" }; Chip(S.asHost(), side == "host") { side = "host" } }
-        ErrorBox(data.error); if (data.value?.isEmpty() == true) Empty(S.noTrips()); if (data.value == null && data.error == null) Spinner()
-        data.value?.forEach { b ->
-            Line(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(P.card).clickable { nav.navigate("trip/${b.id}") }, 12) {
-                Box(Modifier.width(110.dp)) { CarHero(b.car, 116) }
-                Column(Modifier.weight(1f).padding(end = 12.dp), Arrangement.spacedBy(4.dp)) { Txt(b.car.title, weight = BOLD, max = 1); Muted(date(b.startAt), 12); Between { StatusPill(b.status); Txt(money(b.price.total), weight = BOLD) }; Muted(b.other.name, 12) }
-            }
+        ErrorBox(data.error); if (data.value?.isEmpty() == true) { Empty(S.noTrips()); Btn(S.explore()) { nav.popBackStack("explore", false) } }; if (data.value == null && data.error == null) Spinner()
+        data.value?.forEachIndexed { i, b -> Rise(i) { TripTicket(b) { nav.navigate("trip/${b.id}") } } }
+    }
+}
+/** A trip as a boarding pass: the car, a tear line, then pick-up and return. */
+@Composable private fun TripTicket(b: Booking, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(24.dp); val edge = P.line; val page = P.bg
+    Column(Modifier.tap(onClick = onClick).fillMaxWidth().clip(shape).background(P.card).border(1.dp, P.line, shape)) {
+        Box { CarHero(b.car, 184); Box(Modifier.padding(12.dp).clip(CircleShape).background(P.card)) { StatusPill(b.status) } }
+        Between(Modifier.padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp)) { Column(Modifier.weight(1f)) { Txt(b.car.title, 18, HEAVY, max = 1); Muted(b.other.name, 14) }; Txt(money(b.price.total), 20, HEAVY) }
+        Canvas(Modifier.fillMaxWidth().height(22.dp)) {
+            val r = 11.dp.toPx(); drawLine(edge, Offset(r * 2, center.y), Offset(size.width - r * 2, center.y), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+            listOf(0f, size.width).forEach { x -> drawCircle(page, r, Offset(x, center.y)); drawCircle(edge, r, Offset(x, center.y), style = Stroke(1.dp.toPx())) }
+        }
+        Line(Modifier.padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 18.dp), 12) {
+            Column(Modifier.weight(1f)) { Muted(S.pickup()); Txt(shortDay(b.startAt, lang), weight = BOLD); Muted(date(b.startAt, "HH:mm"), 14) }
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp), P.primary)
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) { Muted(L("التسليم", "Return")); Txt(shortDay(b.endAt, lang), weight = BOLD); Muted(date(b.endAt, "HH:mm"), 14) }
         }
     }
 }
@@ -116,19 +140,22 @@ import kotlinx.coroutines.delay
 
     LoadedScreen(data.value?.car?.title ?: "", data) { b ->
         val host = b.role == "host"; val upcoming = b.status == "confirmed" || b.status == "active"; val update = { x: Booking -> data.value = x }
-        Column(Modifier.clip(RoundedCornerShape(20.dp)).background(P.card)) {
-            CarHero(b.car, 150)
-            Column(Modifier.padding(14.dp), Arrangement.spacedBy(8.dp)) {
-                Between { StatusPill(b.status); Muted("#${b.id.take(8)}", 12) }
-                Line { Icon(Icons.AutoMirrored.Rounded.Login, null, Modifier.size(16.dp), P.primary); Txt(date(b.startAt), weight = SEMI) }; Line { Icon(Icons.AutoMirrored.Rounded.Logout, null, Modifier.size(16.dp), P.danger); Txt(date(b.endAt), weight = SEMI) }
-                b.deliveryAddress?.let { Line { Icon(Icons.Rounded.LocationOn, null, Modifier.size(16.dp), P.muted); Txt(it) } }
-            }
+        TripHero(b)
+        Line(Modifier.tap { nav.navigate("user/${b.other.id}") }, 12) { Initial(b.other.name, 46); Column(Modifier.weight(1f)) { Muted(if (host) S.asRenter() else S.hostedBy(), 12); Line(gap = 6) { Txt(b.other.name, 17, BOLD); if (b.other.verified) Icon(Icons.Rounded.VerifiedUser, S.verified(), Modifier.size(16.dp), P.primary) } }; Muted("#${b.id.take(8)}", 12) }
+        if (b.status !in listOf("cancelled", "declined", "expired")) QuickActions(listOfNotNull(
+            Quick(Icons.AutoMirrored.Rounded.Chat, S.chat()) { nav.navigate("chat/$id") }, b.other.phone?.let { p -> Quick(Icons.Rounded.Call, L("اتصال", "Call")) { open(context, "tel:$p") } },
+            if (upcoming && b.deliveryAddress == null) b.pickup?.let { p -> Quick(Icons.Rounded.Navigation, L("الاتجاهات", "Directions")) { open(context, "https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}") } } else null, if (upcoming) Quick(Icons.Rounded.Warning, "SOS", true) { sos = !sos } else null))
+        if (sos) Card(color = P.dangerSoft) {
+            Txt(S.emergency(), weight = BOLD)
+            Flow { listOf("sos", "accident", "breakdown", "theft").forEach { k -> Chip(if (k == "sos") "SOS" else S[k]()) { wanted = k; if (hasLocation(context)) report(k) else ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) } } }
+            Btn("911", Icons.Rounded.Call, Kind.Danger) { open(context, "tel:911") }
         }
-        Card {
-            Muted(if (host) S.asRenter() else S.hostedBy(), 12)
-            Between { Txt(b.other.name, 17, BOLD, modifier = Modifier.clickable { nav.navigate("user/${b.other.id}") }); b.other.phone?.let { p -> Btn("\u200E$p", Icons.Rounded.Call, Kind.Ghost, small = true) { open(context, "tel:$p") } } }
-            if (b.other.verified) Badges(listOf("verified"))
-            Btn(S.chat(), Icons.AutoMirrored.Rounded.Chat, Kind.Dark) { nav.navigate("chat/$id") }
+        when {
+            !host && b.status == "pending" -> NextStep(Icons.Rounded.HourglassTop, L("بانتظار رد المالك", "Waiting for the owner"), L("عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.", "Owners usually reply within hours. You have not been charged."))
+            !host && b.status == "approved" -> NextStep(Icons.Rounded.Draw, L("آخر خطوة: وقّع وادفع", "Last step: sign and pay"), L("المالك وافق. وقّع العقد تحت وادفع لتأكيد الحجز.", "The owner said yes. Sign the contract below and pay to confirm."))
+            b.status == "confirmed" -> NextStep(Icons.Rounded.PhotoCamera, L("جاهز للاستلام", "Ready for pick-up"), L("صوّر السيارة من 4 جهات عند الاستلام، بتحميك وبتحمي المالك.", "Photograph the car from 4 sides at pick-up. It protects you both."), S.checkin()) { nav.navigate("inspection/$id/checkin") }
+            b.status == "active" -> NextStep(Icons.Rounded.Flag, L("رحلة سعيدة", "Enjoy the drive"), L("لما ترجع السيارة، صوّرها وسلّمها من هون.", "When the car is back, photograph it and check out here."), S.checkout()) { nav.navigate("inspection/$id/checkout") }
+            b.canReview -> NextStep(Icons.Rounded.Star, L("كيف كانت الرحلة؟", "How was the trip?"), L("تقييمك بيساعد الكل يختار صح.", "Your review helps everyone choose well."), S.leaveReview()) { nav.navigate("review/$id") }
         }
         if (host && b.risk != null && b.status == "pending") Card(color = if (b.risk.score >= 50) P.goldSoft else P.primarySoft) { Txt("${L("مؤشر الثقة", "Trust check")}: ${100 - b.risk.score}/100", weight = BOLD); if (b.risk.flags.isNotEmpty()) Muted(b.risk.flags.joinToString(" · ")) }
         ErrorBox(task.error)
@@ -136,7 +163,6 @@ import kotlinx.coroutines.delay
             Btn(S.accept(), Icons.Rounded.Check, modifier = Modifier.weight(1f), busy = task.busy == "yes") { act("yes", "/respond", body("accept" to true), emptyMap()) }
             Btn(S.decline(), kind = Kind.Ghost, modifier = Modifier.weight(1f), busy = task.busy == "no") { act("no", "/respond", body("accept" to false), emptyMap()) }
         }
-        if (!host && b.status == "pending") Card { Txt(L("⏳ أرسلنا طلبك للمالك. عادة بيرد خلال ساعات. ما رح ينخصم إشي هلأ.", "⏳ Request sent. Owners usually reply within hours. You have not been charged.")) }
         val text = contract
         if (!host && b.status == "approved" && text != null) Card {
             H2(S.contract())
@@ -151,18 +177,9 @@ import kotlinx.coroutines.delay
                 }
             }
         }
-        if (upcoming && b.deliveryAddress == null) b.pickup?.let { p -> Btn(L("الاتجاهات لمكان الاستلام", "Directions to pick-up"), Icons.Rounded.Navigation, Kind.Ghost) { open(context, "https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}") } }
-        if (b.status == "confirmed") Btn(S.checkin(), Icons.Rounded.PhotoCamera) { nav.navigate("inspection/$id/checkin") }
-        if (b.status == "active") Btn(S.checkout(), Icons.Rounded.Flag) { nav.navigate("inspection/$id/checkout") }
-        if (upcoming) Btn(S.sos(), Icons.Rounded.Warning, Kind.Danger) { sos = !sos }
-        if (sos) Card(color = P.dangerSoft) {
-            Txt(S.emergency(), weight = BOLD)
-            Flow { listOf("sos", "accident", "breakdown", "theft").forEach { k -> Chip(if (k == "sos") "SOS" else S[k]()) { wanted = k; if (hasLocation(context)) report(k) else ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) } } }
-            Btn("911", Icons.Rounded.Call, Kind.Danger) { open(context, "tel:911") }
-        }
+        SharePanel(b, update); DamagePanel(b, update)
         ChangePanel(b, update); DriversPanel(b, update); ChargesPanel(b, update)
-        if (b.canReview) Btn(S.leaveReview(), Icons.Rounded.Star, Kind.Gold) { nav.navigate("review/$id") }
-        Card {
+        Fold(L("الفاتورة", "Receipt"), Icons.Rounded.ReceiptLong) {
             val p = b.price
             Pair("${money(p.subtotal / b.days)} × ${b.days}", money(p.subtotal)); if (p.discount > 0) Pair(S.discount(), "-${money(p.discount)}"); Pair(S.serviceFee(), money(p.serviceFee)); Pair("${S.insuranceFee()} (${S[p.insurancePlan]()})", money(p.insuranceFee))
             if (p.deliveryFee > 0) Pair(S.deliveryFee(), money(p.deliveryFee)); p.extras.forEach { Pair(it.label.of(lang), money(it.amount)) }
@@ -170,7 +187,7 @@ import kotlinx.coroutines.delay
             Divider(); Pair(S.total(), money(p.total), true); if (host) Pair(L("أرباحك الصافية", "You earn"), money(b.hostEarns), true); b.refundAmount?.let { Pair(S.refund(), money(it)) }
             if (b.contractSigned) Muted("✍️ ${S.contract()} · ${b.contractHash?.take(16)}…", 11)
         }
-        b.inspections.forEach { i -> Card {
+        if (b.inspections.isNotEmpty()) Fold(L("صور الاستلام والتسليم", "Pick-up and return photos"), Icons.Rounded.PhotoLibrary) { b.inspections.forEach { i ->
             Between { Txt(if (i.phase == "checkin") S.checkin() else S.checkout(), weight = BOLD); Muted(date(i.created_at), 12) }; Muted("${S.odometer()}: ${i.odometer} · ${S.fuelLevel()}: ${i.fuel_level}%")
             Line(Modifier.horizontalScroll(rememberScrollState()), 6) { i.photos.forEach { AsyncImage(it.url, null, Modifier.size(90.dp, 70.dp).clip(RoundedCornerShape(8.dp)), contentScale = ContentScale.Crop) } }
             Muted("🔐 ${i.chain_hash.take(20)}…", 11)
@@ -272,9 +289,10 @@ private val CHARGES = mapOf("extra_km" to T("كيلومترات زايدة", "Ex
     }
     reporting?.let { ReportSheet("message", it, { reporting = null }) {} }
 }
-@Composable fun Composer(text: String, hint: String, max: Int, onChange: (String) -> Unit, onSend: () -> Unit) = Line(Modifier.fillMaxWidth().background(P.card).padding(10.dp)) {
-    OutlinedTextField(text, { onChange(it.take(max)) }, Modifier.weight(1f), placeholder = { Muted(hint, 15) }, shape = RoundedCornerShape(22.dp), maxLines = 4)
-    IconButton(onSend, Modifier.clip(CircleShape).background(P.primary), text.isNotBlank()) { Icon(Icons.AutoMirrored.Rounded.Send, S.send(), tint = P.onPrimary) }
+@Composable fun Composer(text: String, hint: String, max: Int, onChange: (String) -> Unit, onSend: () -> Unit) = Line(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(32.dp)).background(P.card).border(1.dp, P.line, RoundedCornerShape(32.dp)).padding(start = 6.dp, end = 6.dp)) {
+    val none = Color.Transparent
+    OutlinedTextField(text, { onChange(it.take(max)) }, Modifier.weight(1f), placeholder = { Txt(hint, 15, color = P.muted, max = 1) }, maxLines = 4, colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(focusedBorderColor = none, unfocusedBorderColor = none, focusedTextColor = P.text, unfocusedTextColor = P.text))
+    IconButton(onSend, Modifier.size(48.dp).clip(CircleShape).background(if (text.isBlank()) P.chip else P.primary), text.isNotBlank()) { Icon(Icons.AutoMirrored.Rounded.Send, S.send(), tint = if (text.isBlank()) P.muted else P.onPrimary) }
 }
 
 // ---------------- Photos ----------------

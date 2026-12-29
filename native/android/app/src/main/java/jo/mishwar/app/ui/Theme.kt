@@ -1,5 +1,12 @@
 package jo.mishwar.app.ui
 
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import jo.mishwar.app.R
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -28,9 +35,14 @@ class Palette(
 private fun c(v: Long) = Color(0xFF000000 or v)
 private val light = Palette(c(0xF5F3EE), c(0xFFFFFF), c(0x0A0E14), c(0x12161D), c(0x5E6572), c(0xE5E1D8), c(0x077A56), c(0xDDF2E8), c(0x8A6610), c(0xFAF0D2), c(0xC4281C), c(0xFCEAE7), c(0x1D5BD6), c(0xEBE8E0), c(0x070B12), c(0x2B2A4A), c(0xD99A17), c(0xFFFFFF))
 private val dark = Palette(c(0x07090D), c(0x10141B), c(0xF4F2EC), c(0xECEDEE), c(0x9BA3B0), c(0x202733), c(0x35D19A), c(0x0D2B22), c(0xE9C35A), c(0x2A2210), c(0xFF8A7E), c(0x371614), c(0x7DB0FF), c(0x1A202B), c(0x05070B), c(0x211F3A), c(0xF0BE4B), c(0x04150E))
+/** Alexandria for headlines, IBM Plex Sans Arabic for everything else. */
+val DISPLAY = FontFamily(Font(R.font.alexandria_semibold, FontWeight.SemiBold), Font(R.font.alexandria_bold, FontWeight.Bold))
+val BODY = FontFamily(Font(R.font.plex_regular), Font(R.font.plex_semibold, FontWeight.SemiBold), Font(R.font.plex_bold, FontWeight.Bold))
+/** Space a tab screen leaves at its end so nothing hides behind the floating bar; 0 on every other screen. */
+val LocalTabSpace = compositionLocalOf { 0.dp }
 val typeColors = mapOf(
-    "economy" to (c(0x0B2B26) to c(0x1B6B57)), "sedan" to (c(0x0C1730) to c(0x33508A)), "suv" to (c(0x22170E) to c(0x8A5A2B)), "luxury" to (c(0x0B0B0D) to c(0x3A3122)),
-    "van" to (c(0x131A2B) to c(0x4C5F8C)), "pickup" to (c(0x1E130D) to c(0x7A4B32)), "electric" to (c(0x06242C) to c(0x0E7C86)), "sports" to (c(0x1F0708) to c(0x9A2A21)),
+    "economy" to listOf(c(0x0B2B26), c(0x1B6B57), c(0xE9B872)), "sedan" to listOf(c(0x0C1730), c(0x33508A), c(0xE7A27C)), "suv" to listOf(c(0x22170E), c(0x8A5A2B), c(0xF2C27E)), "luxury" to listOf(c(0x0B0B0D), c(0x3A3122), c(0xD8B25C)),
+    "van" to listOf(c(0x131A2B), c(0x4C5F8C), c(0xD9C4B0)), "pickup" to listOf(c(0x1E130D), c(0x7A4B32), c(0xEDB27A)), "electric" to listOf(c(0x06242C), c(0x0E7C86), c(0xA9E9D0)), "sports" to listOf(c(0x1F0708), c(0x9A2A21), c(0xFFB067)),
 )
 
 val LocalPalette = staticCompositionLocalOf { light }
@@ -44,7 +56,7 @@ val lang @Composable get() = LocalSession.current.lang
     val scheme = (if (night) darkColorScheme() else lightColorScheme()).copy(primary = p.primary, onPrimary = p.onPrimary, background = p.bg, onBackground = p.text, surface = p.card, onSurface = p.text, onSurfaceVariant = p.muted, outline = p.line, error = p.danger,
         surfaceContainer = p.card, surfaceContainerHigh = p.card, surfaceContainerLow = p.card, secondaryContainer = p.primarySoft, onSecondaryContainer = p.primary)
     MaterialTheme(scheme) {
-        CompositionLocalProvider(LocalPalette provides p, LocalSession provides session, LocalLayoutDirection provides if (session.lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr, content = content)
+        CompositionLocalProvider(LocalPalette provides p, LocalSession provides session, LocalLayoutDirection provides if (session.lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr, LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = BODY), content = content)
     }
 }
 
@@ -56,6 +68,7 @@ val lang @Composable get() = LocalSession.current.lang
 fun number(n: Double) = if (n == Math.rint(n)) n.toLong().toString() else String.format(Locale.ROOT, "%.2f", n)
 fun money(n: Double, lang: String) = if (lang == "ar") "${number(n)} د.أ" else "${number(n)} JOD"
 @Composable fun money(n: Double) = money(n, lang)
+fun shortDay(iso: String, lang: String): String = DateTimeFormatter.ofPattern("d MMMM", locale(lang)).withZone(ZoneId.systemDefault()).format(instant(iso))
 fun locale(lang: String): Locale = if (lang == "ar") Locale.forLanguageTag("ar-JO") else Locale.UK
 /** Also reads "2026-12-22 07:00:00", which the Node server sends for some dates. */
 fun instant(s: String): Instant = Instant.parse(if (s.endsWith("Z")) s else s.replace(' ', 'T') + "Z")

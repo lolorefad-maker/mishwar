@@ -31,7 +31,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
 
   const slides = [
     { type: 'suv', kicker: L('أهلاً بمشوار', 'Welcome to Mishwar'), title: L('سيارة جارك،\nبسعر أحسن.', "Your neighbour's car,\nat a better price."), body: L('أجّر من ناس موثّقين بهوية ورخصة، وكل تقييم بالاتجاهين.', 'Rent from people verified by ID and licence, with ratings both ways.') },
-    { type: 'sports', kicker: 'MISHWAR KEY', title: L('افتحها\nمن تلفونك.', 'Open it\nfrom your phone.'), body: L('بدون مواعيد تسليم مفاتيح: اضغط مطولاً وبتنفتح، وقت رحلتك بس.', 'No key handover: press and hold to open, only during your trip.') },
+    { type: 'sports', kicker: L('مشاركة الرحلة', 'Live trip sharing'), title: L('أهلك معك\nعالطريق.', 'Family rides\nalong.'), body: L('ابعتلهم رابط بيوري مكانك وقت الرحلة بس، وبيوقف لحاله لما تخلص.', 'Send them a link that shows where you are during the trip only. It stops by itself when you return.') },
     { type: 'van', kicker: L('مساعد مشوار', 'Mishwar Assistant'), title: L('احكيله ميزانيتك،\nوهو بيخطط.', 'Tell it your budget,\nit plans the trip.'), body: L('بيقارن السيارات، بيحسبلك البنزين للعقبة ورم، وبيجهزلك الحجز بضغطة.', 'It compares cars, works out the fuel to Aqaba or Rum, and prepares the booking in one tap.') },
   ];
   const s = slides[i];
@@ -51,7 +51,7 @@ export function Welcome({ onDone }: { onDone: () => void }) {
         {i === 1 ? (
           <Animated.View pointerEvents="none" style={{ position: 'absolute', top: height * 0.12, alignSelf: 'center', alignItems: 'center', justifyContent: 'center', opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }) }}>
             <Svg width={150} height={150}><Circle cx={75} cy={75} r={70} stroke="#35D19A" strokeOpacity={0.35} strokeWidth={2} fill="none" /><Circle cx={75} cy={75} r={52} stroke="#35D19A" strokeWidth={5} fill="rgba(53,209,154,0.08)" /></Svg>
-            <Ionicons name="lock-open" size={40} color="#35D19A" style={{ position: 'absolute' }} />
+            <Ionicons name="navigate" size={40} color="#35D19A" style={{ position: 'absolute' }} />
           </Animated.View>
         ) : null}
         {i === 2 ? (

@@ -15,6 +15,7 @@ class Session(val api: Api, private val store: Store) {
     var ready by mutableStateOf(false); private set
     var lang by mutableStateOf(store["lang"] ?: "ar"); private set
     var appLock by mutableStateOf(store["applock"] == "1"); private set
+    var welcomed by mutableStateOf(store["welcomed"] == "1"); private set
     var locked by mutableStateOf(appLock)
 
     init {
@@ -23,6 +24,7 @@ class Session(val api: Api, private val store: Store) {
         scope.launch { try { if (api.restore()) reload() } finally { ready = true } }
     }
     fun useLang(value: String) { lang = value; store["lang"] = value }
+    fun closeWelcome() { welcomed = true; store["welcomed"] = "1" }
     fun useAppLock(on: Boolean) { appLock = on; store["applock"] = if (on) "1" else null }
     suspend fun reload() { try { me = api.get("/v1/users/me") } catch (e: ApiError) { if (e.status == 401) me = null } }
     suspend fun signIn(t: Tokens) { api.save(t); reload() }

@@ -28,8 +28,6 @@ export default function Profile() {
           <ListItem icon="language" title={t('language')} onPress={() => setLang(lang === 'ar' ? 'en' : 'ar')} />
           <Divider />
           <ListItem icon="document-text-outline" title={t('terms')} onPress={() => router.push('/legal')} />
-        <Divider />
-        <ListItem icon="camera-outline" title={lang === 'ar' ? 'حقوق الصور' : 'Photo credits'} onPress={() => router.push('/credits')} />
           <Divider />
           <ListItem icon="camera-outline" title={lang === 'ar' ? 'حقوق الصور' : 'Photo credits'} onPress={() => router.push('/credits')} />
         </Card>
@@ -87,6 +85,8 @@ export default function Profile() {
         <ListItem icon="help-buoy" title={t('support')} subtitle="support@mishwar.jo" onPress={() => Linking.openURL('mailto:support@mishwar.jo')} />
         <Divider />
         <ListItem icon="document-text-outline" title={t('terms')} onPress={() => router.push('/legal')} />
+        <Divider />
+        <ListItem icon="camera-outline" title={lang === 'ar' ? 'حقوق الصور' : 'Photo credits'} onPress={() => router.push('/credits')} />
         {u.role === 'admin' ? <><Divider /><ListItem icon="construct" title="Admin" onPress={() => router.push('/admin')} /></> : null}
       </Card>
       <Button title={t('signOut')} variant="ghost" icon="log-out-outline" onPress={() => signOut()} />

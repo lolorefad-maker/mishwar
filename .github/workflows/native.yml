@@ -7,17 +7,26 @@ concurrency: { group: "native-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   ios:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
       - run: xcodegen
         working-directory: native/ios
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Start the server with the demo data
+        working-directory: server
+        env: { AUTH_RATE_LIMIT: "200", RATE_LIMIT: "2000", AGENT_MODE: offline }
+        run: |
+          npm ci && npm run seed > /dev/null
+          nohup node src/server.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 50); do curl -sf localhost:4700/health && break; sleep 0.3; done
       - name: Build and test
         working-directory: native/ios
         run: |
           DEVICE=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+[^(]*' | tail -1 | sed 's/ *$//')
-          xcodebuild test -project Mishwar.xcodeproj -scheme Mishwar -destination "platform=iOS Simulator,name=$DEVICE" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 && CODE=0 || CODE=$?
+          xcodebuild test -project Mishwar.xcodeproj -scheme Mishwar -destination "platform=iOS Simulator,name=$DEVICE" -resultBundlePath "$RUNNER_TEMP/mishwar.xcresult" CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 && CODE=0 || CODE=$?
           tail -60 "$RUNNER_TEMP/build.log"
           if [ $CODE -ne 0 ]; then
             # one readable summary: every compiler error once, or the last lines when there is none
@@ -26,6 +35,12 @@ jobs:
             echo "::error title=iOS build::$(sed -e 's/%/%25/g' "$RUNNER_TEMP/errors.txt" | awk '{printf "%s%%0A", $0}')"
           fi
           exit $CODE
+      - name: Pictures of every screen
+        if: always()
+        run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/mishwar.xcresult" --output-path "$RUNNER_TEMP/screens" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-screens, path: "${{ runner.temp }}/screens", if-no-files-found: ignore }
   server-mysql:
     runs-on: ubuntu-latest
     services:
