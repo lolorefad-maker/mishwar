@@ -1,0 +1,1 @@
+Failed to launch <XCUIApplicationImpl: 0x600001728140 jo.mishwar.app at /Users/runner/Library/Developer/Xcode/DerivedData/Mishwar-cruvgcchbupkevcclwtuofbkiawi/Build/Products/Debug-iphonesimulator/Mishwar.app> via Xcode: Timed out while launching application via Xcode.

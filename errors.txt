@@ -1,0 +1,9 @@
+2026-12-29 01:04:58.916474+0000 Mishwar[12497:44756] fopen failed for data file: errno = 2 (No such file or directory)
+2026-12-29 01:05:00.326168+0000 Mishwar[12497:44756] fopen failed for data file: errno = 2 (No such file or directory)
+IOSurfaceClientSetSurfaceNotify failed e00002c7
+native/ios/MishwarUITests/JourneyTests.swift:39: error: -[MishwarUITests.JourneyTests test3GuestJourney] : XCTAssertTrue failed - not on the screen: Share your trip live
+native/ios/MishwarUITests/JourneyTests.swift:44: error: -[MishwarUITests.JourneyTests test4AssistantAndAlerts] : XCTAssertTrue failed - not on the screen: May make mistakes
+native/ios/MishwarUITests/JourneyTests.swift:8: error: -[MishwarUITests.JourneyTests test1WelcomeInBothLanguages] : Failed to launch <XCUIApplicationImpl: 0x600001728140 jo.mishwar.app at /Users/runner/Library/Developer/Xcode/DerivedData/Mishwar-cruvgcchbupkevcclwtuofbkiawi/Build/Products/Debug-iphonesimulator/Mishwar.app> via Xcode: Timed out while launching application via Xcode.
+Test Case '-[MishwarUITests.JourneyTests test1WelcomeInBothLanguages]' failed (75.498 seconds).
+Test Case '-[MishwarUITests.JourneyTests test3GuestJourney]' failed (227.250 seconds).
+Test Case '-[MishwarUITests.JourneyTests test4AssistantAndAlerts]' failed (128.876 seconds).

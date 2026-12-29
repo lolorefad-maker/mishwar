@@ -1,0 +1,4 @@
+Query chain:
+ →Find: Target Application 'jo.mishwar.app'
+  ↪︎Find: Descendants matching type Button
+    ↪︎Find: Elements matching predicate '"Allow" IN identifiers'

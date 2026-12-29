@@ -1,0 +1,5 @@
+Query chain:
+ →Find: Target Application 'jo.mishwar.app'
+  ↪︎Find: Descendants matching type Any
+    ↪︎Find: Elements matching predicate 'label CONTAINS "May make mistakes"'
+      ↪︎Find: First Match
