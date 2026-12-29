@@ -18,6 +18,7 @@ import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-
 import { IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
 import { prefs } from '../lib/api';
 import { Button, Txt } from '../components/ui';
+import { LiveUpdate } from '../components/LiveUpdate';
 
 /** Optional Face ID / fingerprint lock, re-armed when the app comes back from the background. */
 function AppLock({ children }: { children: React.ReactNode }) {
@@ -82,6 +83,7 @@ function Shell() {
         <Stack.Screen name="auth" options={{ presentation: 'modal', title: '' }} />
         <Stack.Screen name="verify" options={{ presentation: 'modal', title: '' }} />
       </Stack>
+      <LiveUpdate />
     </AppLock>
   );
 }
