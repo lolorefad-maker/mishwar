@@ -52,7 +52,7 @@ public record Trips(Db db, Cars cars, Payments payments) {
         if (d != null) J.tree(d.str("details")).properties().forEach(e -> check.put(e.getKey(), e.getValue()));
         out.put("sharing", s == null ? null : J.obj("since", s.get("created_at"), "until", s.get("expires_at")));
         out.put("damageCheck", check);
-        out.put("canDamageCheck", b.is("status", "completed") && !role.equals("admin"));
+        out.put("canDamageCheck", b.is("status", "completed") && !role.equals("admin") && ((Number) db.one("SELECT count(DISTINCT phase) n FROM inspections WHERE booking_id = ? AND phase IN ('checkin','checkout')", b.get("id")).get("n")).intValue() == 2); // nothing to compare without both sets of photos
     }
 
     public static boolean reviewOpen(Row b) { return Time.ms(b.str("end_at")) > System.currentTimeMillis() - Settings.REVIEW_WINDOW_DAYS * 864e5; }

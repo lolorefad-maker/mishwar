@@ -45,7 +45,7 @@ jobs:
       - name: TEMP pictures branch
         if: always()
         run: |
-          mkdir "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"; python3 - "$RUNNER_TEMP/screens" <<'P'
+          mkdir "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"; cp "$RUNNER_TEMP/errors.txt" . || true; tail -150 "$RUNNER_TEMP/build.log" > log.txt; python3 - "$RUNNER_TEMP/screens" <<'P' || true
           import json,sys,shutil,os
           d=sys.argv[1]
           for t in json.load(open(d+'/manifest.json')):
@@ -86,5 +86,12 @@ jobs:
         with: { gradle-version: 8.14.3 }
       - run: gradle bootJar
         working-directory: native/server
-      - run: bash test.sh && gradle assembleDebug
+      - name: Screen tests
+        working-directory: native/android
+        run: |
+          bash test.sh > "$RUNNER_TEMP/tests.txt" 2>&1 && CODE=0 || CODE=$?
+          cat "$RUNNER_TEMP/tests.txt"
+          [ $CODE -eq 0 ] || echo "::error title=Android tests::$(grep -aE '^e:|PASS|FAIL|^    |BUILD|What went wrong' "$RUNNER_TEMP/tests.txt" | head -80 | sed -e 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          exit $CODE
+      - run: gradle assembleDebug
         working-directory: native/android

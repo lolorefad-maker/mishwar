@@ -123,6 +123,10 @@ class AppTest {
         go("trip/${trip.id}"); see("رحلة سعيدة"); tap("ابدأ المشاركة"); see("أهلك بتابعوا رحلتك"); shot("51-live-trip")
         assertTrue(runBlocking { session.api.get<BookingBox>("/v1/bookings/${trip.id}").booking.sharing != null }); tap("وقّف"); see("شارك رحلتك مباشرة")
         assertEquals(null, runBlocking { session.api.get<BookingBox>("/v1/bookings/${trip.id}").booking.sharing })
+        // The car comes back: with both sets of photos the damage check appears.
+        val photo = File(app.cacheDir, "side.jpg").apply { outputStream().use { Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) } }
+        runBlocking { session.api.upload("/v1/bookings/${trip.id}/inspection", mapOf("phase" to "checkout", "odometer" to "90000", "fuelLevel" to "50"), List(4) { "photos" to photo }) }
+        rule.runOnUiThread { nav.popBackStack() }; go("trip/${trip.id}"); see("فحص الأضرار"); tap("افحص الآن"); see("قارن الصور بنفسك"); shot("54-damage-check")
     }
 
     @Test fun assistantPlansAndOffers() {

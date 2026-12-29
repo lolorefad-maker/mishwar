@@ -38,7 +38,7 @@ export function liveOut(req, b) {
   return {
     sharing: share ? { since: share.created_at, until: share.expires_at } : null,
     damageCheck: check ? { mode: check.mode, verdict: check.verdict, at: check.created_at, ...JSON.parse(check.result) } : null,
-    canDamageCheck: b.status === 'completed' && ['guest', 'host'].includes(role),
+    canDamageCheck: b.status === 'completed' && role !== 'admin' && one("SELECT count(DISTINCT phase) n FROM inspections WHERE booking_id = ? AND phase IN ('checkin','checkout')", b.id).n === 2, // nothing to compare without both sets of photos
   };
 }
 
