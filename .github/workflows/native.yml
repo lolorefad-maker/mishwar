@@ -6,13 +6,17 @@ permissions: { contents: read }
 concurrency: { group: "native-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   ios:
+    permissions: { contents: write } # TEMP: pictures branch
     runs-on: macos-26-intel # GitHub is short of Apple-silicon Macs; the Intel ones start right away
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - run: brew install xcodegen
-      - run: xcodegen
-        working-directory: native/ios
+      - name: XcodeGen (its official build, checked against its published checksum)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          cd native/ios && "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - uses: actions/setup-node@v4
         with: { node-version: 24 }
       - name: Start the server with the demo data
@@ -38,6 +42,17 @@ jobs:
       - name: Pictures of every screen
         if: always()
         run: xcrun xcresulttool export attachments --path "$RUNNER_TEMP/mishwar.xcresult" --output-path "$RUNNER_TEMP/screens" || true
+      - name: TEMP pictures branch
+        if: always()
+        run: |
+          mkdir "$RUNNER_TEMP/out"; cd "$RUNNER_TEMP/out"; python3 - "$RUNNER_TEMP/screens" <<'P'
+          import json,sys,shutil,os
+          d=sys.argv[1]
+          for t in json.load(open(d+'/manifest.json')):
+              for a in t['attachments']: shutil.copy(d+'/'+a['exportedFileName'], a['suggestedHumanReadableName'].split('_')[0]+os.path.splitext(a['exportedFileName'])[1])
+          P
+          git init -q -b iphone-screens; git add -A; git -c user.name=ci -c user.email=ci@localhost commit -q -m "Test pictures"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" iphone-screens
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-screens, path: "${{ runner.temp }}/screens", if-no-files-found: ignore }

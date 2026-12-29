@@ -41,7 +41,7 @@ import XCTest
     }
     func test4AssistantAndAlerts() {
         start("en", dark: true); see("Where to next?"); shot("20-home-dark"); press("tab2"); if app.buttons["Allow"].waitForExistence(timeout: 5) { app.buttons["Allow"].tap() }
-        see("May make mistakes"); shot("21-assistant-dark"); let box = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch; box.tap(); box.typeText("Plan Aqaba for 3 days, 4 people, budget 200 JOD"); app.buttons["Send"].tap()
+        see("May make mistakes"); shot("21-assistant-dark"); tap("Road trip to Wadi Rum")
         see("Road plan", 25); shot("22-plan-dark"); press("tab4"); tap("Price alerts"); see("New alert"); app.buttons["Aqaba"].tap(); tap("Turn on alert"); see("Delete alert"); shot("23-alerts-dark")
     }
 }

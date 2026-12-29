@@ -104,7 +104,7 @@ class AppTest {
         go("security"); see("Two-factor"); tap("Turn on"); see("authenticator"); go("privacy"); see("Delete account"); go("legal"); see("Eligibility"); go("host/new"); see("Daily price"); go("host"); see("My cars")
         rule.runOnUiThread { nav.tab("profile") }; see("Host mode"); shot("21-profile-en"); rule.runOnUiThread { nav.tab("inbox") }; see("Inbox"); rule.runOnUiThread { nav.tab("trips") }; see("As renter")
         val past = runBlocking { session.api.get<Items<Booking>>("/v1/bookings").items.first { it.status == "completed" } }; go("trip/${past.id}"); see("Completed"); see("Receipt"); go("user/${past.other.id}"); see("Member since"); shot("22-owner-profile-en")
-        rule.runOnUiThread { nav.tab("assistant") }; tap("Allow"); tap("100 JOD for 3 days in Amman"); see("best matches"); shot("23-assistant-en")
+        rule.runOnUiThread { nav.tab("assistant") }; tap("Allow"); tap("100 JOD for 3 days in Amman"); see("Best match in Amman"); see("Book it"); shot("23-assistant-en")
     }
 
     @Test @Config(qualifiers = "w400dp-h860dp-night-xhdpi") fun darkModeAndIdentityCheck() {
@@ -127,7 +127,7 @@ class AppTest {
 
     @Test fun assistantPlansAndOffers() {
         start("dana@mishwar.jo"); runBlocking { session.api.call("POST", "/v1/users/me/ai-consent", body("accept" to true)); session.reload() }
-        go("assistant"); type2("بدي أروح عالعقبة 3 أيام، 4 أشخاص ومعي 200 دينار"); tapLabel(S.send.ar); see("خطة الطريق"); see("احجزها"); shot("52-assistant"); tap("احجزها"); see(S.protection.ar); assertEquals("book/{id}?start={start}&days={days}&plan={plan}", nav.currentDestination?.route)
+        go("assistant"); tap("رحلة لوادي رم"); see("خطة الطريق"); see("احجزها"); shot("52-assistant"); type2("قارن سيارات بعمان ليومين"); tapLabel(S.send.ar); see("مقارنة"); see("ركاب"); shot("53-compare"); tap("احجزها"); see(S.protection.ar); assertEquals("book/{id}?start={start}&days={days}&plan={plan}", nav.currentDestination?.route)
     }
 
     @Test fun adminDesk() { start("admin@mishwar.jo"); go("admin"); see("Audit chain: intact"); shot("40-admin") }
