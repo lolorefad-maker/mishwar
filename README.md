@@ -8,12 +8,13 @@
 | | المجلد | اللغة | الحالة |
 |---|---|---|---|
 | **أ** — نسخة سريعة للتجربة | `app/` + `server/` | React Native + Node | شغّالة ومفحوصة |
-| **ب** — سيرفر أصلي | `native/server/` | Java 17، Spring Boot، MySQL | شغّال، مفحوص على H2 بوضع MySQL (مش على MySQL حقيقي) |
+| **ب** — سيرفر أصلي | `native/server/` | Java 17، Spring Boot، MySQL | شغّال، ومفحوص على MySQL حقيقي عند GitHub |
 | **ب** — أندرويد أصلي | `native/android/` | Kotlin، Jetpack Compose | بيشتغل ومفحوص بمحاكي داخل الكمبيوتر، مش على جوال حقيقي |
-| **ب** — آيفون أصلي | `native/ios/` | Swift، SwiftUI | **مكتوب كامل بس ما انبنى ولا مرة**: بناء الآيفون بده Mac |
+| **ب** — آيفون أصلي | `native/ios/` | Swift، SwiftUI | بينبني وبينفحص على محاكي آيفون عند GitHub (الصور بـ `iphone-screens`)، مش على جوال حقيقي |
 
-السيرفرين إلهم نفس الـ API بالزبط، و`contract/` بيفحص أي واحد فيهم بنفس الـ 13 اختبار (`bash contract/run-node.sh` أو `bash contract/run-java.sh`).
-النصوص العربي والإنجليزي للتطبيقات الأصلية من ملف واحد: عدّل `native/shared/strings.mjs` وشغّله بـ `node`.
+السيرفرين إلهم نفس الـ API بالزبط، و`contract/` بيفحص أي واحد فيهم بنفس الـ 18 اختبار (`bash contract/run-node.sh` أو `bash contract/run-java.sh`).
+النصوص العربي والإنجليزي مصدرها نسخة (أ): عدّل `app/src/lib/i18n.tsx` (والشروط بـ `app/src/app/legal.tsx`)، بعدين `node native/shared/strings.mjs` بيكتبها للأندرويد والآيفون.
+بيانات المساعد والسيارات التجريبية لسيرفر Java: `node native/shared/server-data.mjs`.
 
 ### تشغيل النسخة الأصلية
 
@@ -22,9 +23,14 @@
 - **السيرفر:** `cd native/server`، بعدين `gradle bootJar`، بعدين `java -jar build/libs/mishwar-server.jar` مع `SEED_DEMO=true` للبيانات التجريبية. لـ MySQL: `DB_URL` و `DB_USER` و `DB_PASSWORD`.
 - **أندرويد:** `cd native/android`، بعدين `gradle assembleDebug -PapiUrl=http://IP-جهازك:4700`. الملف بـ `app/build/outputs/apk/debug/`. الخريطة الحقيقية بدها مفتاح: `-PmapsKey=...`. الفحص: `bash test.sh` (الصور بـ `screenshots/`).
 - **آيفون (على Mac):** `brew install xcodegen`، بعدين `cd native/ios` و `xcodegen` وافتح `Mishwar.xcodeproj` وحط الـ Apple Team.
-- **بدون Mac:** ارفع مجلد `mishwar` كمستودع لحاله على GitHub، و `.github/workflows/native.yml` بيبني الآيفون على Mac عندهم وبيفحص السيرفر على MySQL حقيقي. توقّع أول مرة شوية أخطاء ترجمة بالـ Swift.
+- **بدون Mac:** ارفع مجلد `mishwar` كمستودع لحاله على GitHub، و `.github/workflows/native.yml` بيبني الآيفون على Mac عندهم وبيفحص السيرفر على MySQL حقيقي.
 
 ## الإضافات بالإصدار 2 (بالنسختين)
+
+- التصميم الجديد: مشهد الغروب، صور سيارات حقيقية (حقوقها جوا التطبيق)، شاشة ترحيب مع اختيار اللغة، وضع ليلي.
+- مشاركة الرحلة المباشرة للأهل برابط بيوقف لحاله. المكان بينبعت بس وشاشة الرحلة مفتوحة.
+- فحص الأضرار: مقارنة صور الاستلام والتسليم (نصيحة بس، ما بينخصم إشي منها).
+- تنبيهات الأسعار، ومساعد بيقارن السيارات وبيخطط الطريق وبيجهز الحجز وبيتذكر التفضيلات.
 
 - سعر خاص لكل يوم، سعر الجمعة والسبت، خصم أسبوعي وشهري من اختيار المالك، تقويم وإغلاق أيام.
 - أقل وأكثر مدة، إشعار مسبق، وقت بين الرحلات، إضافات مدفوعة (كرسي أطفال، حامل موبايل…).

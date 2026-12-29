@@ -64,6 +64,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -227,7 +228,7 @@ enum class Kind { Primary, Ghost, Danger, Dark, Gold }
             colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = P.card, unfocusedContainerColor = P.card, unfocusedBorderColor = P.line, focusedBorderColor = P.primary, focusedTextColor = P.text, unfocusedTextColor = P.text))
         if (hint != null) Muted(hint, 12)
     }
-@Composable fun Toggle(label: String, on: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) = Between { Column(Modifier.weight(1f)) { Txt(label, weight = SEMI); if (sub != null) Muted(sub, 12) }; Switch(on, onChange, Modifier.semantics { contentDescription = label }) }
+@Composable fun Toggle(label: String, on: Boolean, sub: String? = null, onChange: (Boolean) -> Unit) = Between { Column(Modifier.weight(1f)) { Txt(label, weight = SEMI); if (sub != null) Muted(sub, 12) }; Switch(on, onChange, Modifier.semantics { contentDescription = label }, colors = SwitchDefaults.colors(uncheckedTrackColor = P.chip, uncheckedThumbColor = P.muted, uncheckedBorderColor = P.muted)) }
 @Composable fun ListItem(icon: ImageVector, title: String, sub: String? = null, onClick: () -> Unit) = Line(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(vertical = 8.dp), 12) {
     Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(P.chip), Alignment.Center) { Icon(icon, null, Modifier.size(18.dp), P.text) }
     Column(Modifier.weight(1f)) { Txt(title, weight = SEMI); if (sub != null) Muted(sub) }

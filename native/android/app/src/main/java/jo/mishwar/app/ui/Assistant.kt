@@ -115,15 +115,18 @@ private class Turn(val mine: Boolean, val text: String, val reply: AgentReply? =
         LazyColumn(Modifier.weight(1f), list, PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Bubble(false, S.assistantHello()); if (turns.isEmpty()) S.suggestions().split("|").forEach { q -> Txt(q, 15, SEMI, P.primary, Modifier.clip(CircleShape).background(P.card).border(1.dp, P.line, CircleShape).clickable(role = Role.Button) { send(q) }.padding(horizontal = 18.dp, vertical = 11.dp)) } } }
             items(turns) { t -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Bubble(t.mine, t.text); val r = t.reply ?: return@items
-                r.plan?.let { Rise { PlanCard(it) } }; r.compare?.let { Rise(1) { CompareCard(it) } }
-                if (r.offers.isNotEmpty() || r.cars.isNotEmpty()) Rise(2) { Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) { r.offers.forEach { OfferCard(it) }; r.cars.forEach { CarCard(it, Modifier.width(272.dp), 160) } } }
-                r.alert?.let { NoteChip(Icons.Rounded.Notifications, "${L("تنبيه مفعّل", "Alert on")}: ${alertText(it)}") }; if (r.remembered) NoteChip(Icons.Rounded.Bookmark, L("حفظت تفضيلاتك", "Saved your preferences"))
+                Bubble(t.mine, t.text); t.reply?.let { Answer(it) }
             } }
             item { if (task.busy == "x") TypingDots(); ErrorBox(task.error) }
         }
         Box(Modifier.padding(bottom = if (typing) 4.dp else space - 8.dp)) { Composer(text, L("مثلاً: معي 80 دينار ليومين بالعقبة", "e.g. 80 JOD for 2 days in Aqaba"), 2000, { text = it }) { send(text) } }
     }
+}
+/** What came with an answer: a road plan, a comparison, ready bookings, or a note. */
+@Composable private fun Answer(r: AgentReply) {
+    r.plan?.let { Rise { PlanCard(it) } }; r.compare?.let { Rise(1) { CompareCard(it) } }
+    if (r.offers.isNotEmpty() || r.cars.isNotEmpty()) Rise(2) { Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) { r.offers.forEach { OfferCard(it) }; r.cars.forEach { CarCard(it, Modifier.width(272.dp), 160) } } }
+    r.alert?.let { NoteChip(Icons.Rounded.Notifications, "${L("تنبيه مفعّل", "Alert on")}: ${alertText(it)}") }; if (r.remembered) NoteChip(Icons.Rounded.Bookmark, L("حفظت تفضيلاتك", "Saved your preferences"))
 }
 @Composable private fun Bubble(mine: Boolean, text: String) = Box(Modifier.fillMaxWidth(), if (mine) Alignment.CenterEnd else Alignment.CenterStart) { val shape = RoundedCornerShape(24.dp); Box(Modifier.widthIn(max = 320.dp).clip(shape).background(if (mine) P.ink else P.card).then(if (mine) Modifier else Modifier.border(1.dp, P.line, shape)).padding(14.dp)) { Said(text, color = if (mine) P.bg else P.text) } }
 
