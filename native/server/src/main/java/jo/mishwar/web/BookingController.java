@@ -143,6 +143,7 @@ public record BookingController(Db db, Audit audit, Files files, Pricing pricing
             }
             db.run("UPDATE bookings SET status = 'cancelled', cancelled_by = ?, cancel_reason = ?, cancelled_at = ?, refund_amount = ? WHERE id = ?", role, reason, Time.now(), refund, id);
             db.run("UPDATE trip_changes SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'", id);
+            trips.endLive(id); // a shared link must not outlive a cancelled trip
             if (!paid || refund >= base) trips.returnCredit(b);
             db.notify(trips.otherSide(c, b), "تم إلغاء الرحلة / Trip cancelled", reason == null || reason.isEmpty() ? "The trip was cancelled." : reason, Trips.link(b));
             audit.log(c, "booking.cancelled", id, J.obj("by", role, "refund", refund));
@@ -183,6 +184,7 @@ public record BookingController(Db db, Audit audit, Files files, Pricing pricing
         String id = b.str("id"), guest = b.str("guest_id");
         db.run("UPDATE bookings SET status = 'completed', completed_at = ? WHERE id = ?", now, id);
         db.run("UPDATE trip_changes SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'", id);
+        trips.endLive(id);
         db.run("UPDATE cars SET trips_count = trips_count + 1 WHERE id = ?", b.get("car_id"));
         db.run("UPDATE users SET points = points + ? WHERE id = ?", (int) b.num("total"), guest); // loyalty: 1 point for each JOD
         payments.schedulePayout(b, "trip", Pricing.net(b));

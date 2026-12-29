@@ -1,6 +1,7 @@
 package jo.mishwar.web;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,6 +16,7 @@ import jo.mishwar.core.Time;
 import jo.mishwar.security.Audit;
 import jo.mishwar.service.Assistant;
 import jo.mishwar.service.Cars;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,7 +27,10 @@ import tools.jackson.databind.JsonNode;
 @RestController
 @RequestMapping("/v1/agent")
 public record AgentController(Db db, Settings settings, Audit audit, Assistant assistant, Cars cars) {
-    @GetMapping("/status") Map<String, Object> status(Caller c) { return J.obj("mode", settings.agentEnabled ? "claude" : "offline", "consent", c.user().has("ai_consent_at"), "dailyLimit", settings.agentDailyLimit); }
+    @GetMapping("/status") Map<String, Object> status(Caller c) { return J.obj("mode", settings.agentEnabled ? "claude" : "offline", "consent", c.user().has("ai_consent_at"), "dailyLimit", settings.agentDailyLimit, "memory", assistant.memory(c.id())); }
+
+    /** What the assistant remembers is the user's to see and wipe. */
+    @DeleteMapping("/memory") Map<String, Object> forget(Caller c) { assistant.forget(c.id()); audit.log(c, "agent.memory_cleared"); return J.obj("memory", Map.of()); }
 
     @PostMapping("/chat")
     Map<String, Object> chat(Caller c, @RequestBody(required = false) JsonNode json) {
@@ -42,6 +47,8 @@ public record AgentController(Db db, Settings settings, Audit audit, Assistant a
 
         Assistant.Answer a = assistant.chat(c.user(), turns); String mode = a.offline() ? "offline" : "claude";
         audit.log(c, "agent.chat", null, J.obj("mode", mode));
-        return J.obj("reply", a.reply(), "cars", a.carIds().stream().map(id -> db.one("SELECT * FROM cars WHERE id = ? AND status = 'active'", id)).filter(Objects::nonNull).map(x -> cars.card(c, x)).toList(), "mode", mode);
+        return J.obj("reply", a.reply(), "cars", a.carIds().stream().map(id -> db.one("SELECT * FROM cars WHERE id = ? AND status = 'active'", id)).filter(Objects::nonNull).map(x -> cars.card(c, x)).toList(),
+            "offers", a.ui().offers.stream().map(o -> { Map<String, Object> m = new LinkedHashMap<>(o); m.put("car", cars.card(c, db.one("SELECT * FROM cars WHERE id = ?", o.get("carId")))); return m; }).toList(),
+            "compare", a.ui().compare, "plan", a.ui().plan, "alert", a.ui().alert, "remembered", a.ui().remembered, "mode", mode);
     }
 }

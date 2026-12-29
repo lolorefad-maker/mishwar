@@ -117,3 +117,25 @@ CREATE TABLE IF NOT EXISTS audit_log (
 -- One row, locked by every writer, so two requests can never both continue from the same last entry.
 CREATE TABLE IF NOT EXISTS audit_head (id INT PRIMARY KEY, hash VARCHAR(64) NOT NULL);
 INSERT IGNORE INTO audit_head (id, hash) VALUES (1, 'GENESIS');
+-- ---------------- Live trips, price alerts and what the assistant remembers ----------------
+-- Only a hash of the link's token is stored, so a copy of the database cannot open anyone's trip.
+CREATE TABLE IF NOT EXISTS trip_shares (
+  token_hash VARCHAR(64) PRIMARY KEY, booking_id VARCHAR(40) NOT NULL, created_by VARCHAR(40) NOT NULL, expires_at VARCHAR(30) NOT NULL, revoked_at VARCHAR(30), created_at VARCHAR(30) NOT NULL,
+  FOREIGN KEY (booking_id) REFERENCES bookings(id)
+);
+CREATE TABLE IF NOT EXISTS trip_locations (
+  id VARCHAR(40) PRIMARY KEY, booking_id VARCHAR(40) NOT NULL, lat DOUBLE NOT NULL, lng DOUBLE NOT NULL, speed DOUBLE, seen_at VARCHAR(30) NOT NULL,
+  FOREIGN KEY (booking_id) REFERENCES bookings(id), INDEX trip_locations_booking (booking_id, seen_at)
+);
+CREATE TABLE IF NOT EXISTS damage_checks (
+  id VARCHAR(40) PRIMARY KEY, booking_id VARCHAR(40) NOT NULL, requested_by VARCHAR(40) NOT NULL, check_mode VARCHAR(10) NOT NULL, verdict VARCHAR(10) NOT NULL, details TEXT NOT NULL, created_at VARCHAR(30) NOT NULL,
+  FOREIGN KEY (booking_id) REFERENCES bookings(id)
+);
+CREATE TABLE IF NOT EXISTS price_alerts (
+  id VARCHAR(40) PRIMARY KEY, user_id VARCHAR(40) NOT NULL, city VARCHAR(20), type VARCHAR(12), min_seats INT, max_day DECIMAL(10,2), created_at VARCHAR(30) NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id)
+);
+CREATE TABLE IF NOT EXISTS price_alert_hits (
+  alert_id VARCHAR(40) NOT NULL, car_id VARCHAR(40) NOT NULL, price DECIMAL(10,2) NOT NULL, PRIMARY KEY (alert_id, car_id, price), FOREIGN KEY (alert_id) REFERENCES price_alerts(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS agent_memory (user_id VARCHAR(40) PRIMARY KEY, prefs TEXT NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id));

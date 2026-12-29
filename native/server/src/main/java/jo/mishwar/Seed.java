@@ -1,14 +1,18 @@
 package jo.mishwar;
 
+import java.io.IOException;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import jo.mishwar.core.Db;
 import jo.mishwar.core.J;
 import jo.mishwar.core.Row;
 import jo.mishwar.core.Settings;
 import jo.mishwar.core.Time;
 import jo.mishwar.security.Crypto;
+import jo.mishwar.service.Files;
 import jo.mishwar.service.Payments;
 import jo.mishwar.service.Pricing;
 import jo.mishwar.service.Trust;
@@ -24,10 +28,10 @@ import tools.jackson.databind.JsonNode;
 @Component
 @ConditionalOnProperty(name = "SEED_DEMO", havingValue = "true")
 public class Seed implements ApplicationRunner {
-    private final Db db; private final Crypto crypto; private final Pricing pricing; private final Payments payments; private final Trust trust; private final Settings settings;
+    private final Db db; private final Crypto crypto; private final Pricing pricing; private final Payments payments; private final Trust trust; private final Settings settings; private final Files files;
     private String password;
 
-    public Seed(Db db, Crypto crypto, Pricing pricing, Payments payments, Trust trust, Settings settings) { this.db = db; this.crypto = crypto; this.pricing = pricing; this.payments = payments; this.trust = trust; this.settings = settings; }
+    public Seed(Db db, Crypto crypto, Pricing pricing, Payments payments, Trust trust, Settings settings, Files files) { this.db = db; this.crypto = crypto; this.pricing = pricing; this.payments = payments; this.trust = trust; this.settings = settings; this.files = files; }
 
     private String user(String name, String email, String role, String kyc, String bio, String phone) {
         String id = Db.id();
@@ -62,6 +66,7 @@ public class Seed implements ApplicationRunner {
                 "plate_enc", crypto.encrypt((10 + i) + "-" + (12345 + i * 7)), "city", c.get(9).stringValue(), "area", c.get(10).stringValue(), "lat", c.get(11).doubleValue(), "lng", c.get(12).doubleValue(), "price_day", price, "deposit", c.get(14).doubleValue(), "delivery_available", i % 3 == 0 ? 1 : 0, "delivery_fee", i % 3 == 0 ? 7 : 0,
                 "instant_book", type.equals("luxury") || type.equals("sports") ? 0 : 1, "mileage_limit", type.equals("suv") ? 300 : 250, "cancel_policy", List.of("flexible", "moderate", "strict").get(i % 3), "features", J.write(c.get(15)), "description", c.get(16).stringValue(),
                 "rules", "ممنوع التدخين · No smoking. No pets without asking.", "status", "active", "created_at", Time.ago(Duration.ofDays(200)), "weekend_price", i % 2 == 1 ? Math.round(price * 1.15) : null, "buffer_hours", i % 4 == 0 ? 2 : 0, "extras", J.write(extras));
+            photo(id, c.get(1).stringValue() + "-" + c.get(2).stringValue());
             // Past trips with two-way reviews, so ratings and badges are real.
             for (int t = 0; t < 2 + i % 3; t++) {
                 String guest = guests.get((i + t) % guests.size()), booking = Db.id(); int ago = 20 + i * 6 + t * 9, stars = (i + t) % 5 == 4 ? 4 : 5;
@@ -79,5 +84,24 @@ public class Seed implements ApplicationRunner {
             i++;
         }
         trust.publishDueReviews();
+        liveTrip(guests.get(0));
+    }
+
+    /** Real photos of the same models (licences in demo-photos/credits.json). A missing one falls back to the drawn car. */
+    private void photo(String car, String model) {
+        String name = "demo-" + model.toLowerCase(Locale.ROOT).replace(' ', '-') + ".jpg"; var file = new ClassPathResource("demo-photos/" + name.substring(5));
+        if (!file.exists()) return;
+        try (var in = file.getInputStream()) { java.nio.file.Files.copy(in, files.publicPath(name), StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { throw new IllegalStateException("Could not copy the demo photo", e); }
+        db.insert("car_photos", "id", Db.id(), "car_id", car, "name", name, "sort", 0);
+    }
+
+    /** One trip under way for the demo renter, so live sharing can be tried. */
+    private void liveTrip(String guest) {
+        Row car = db.one("SELECT * FROM cars WHERE type IN ('suv','electric','luxury') AND host_id <> ? ORDER BY price_day LIMIT 1", guest); String id = Db.id(), at = Time.ago(Duration.ofHours(2)), end = Time.in(Duration.ofHours(70));
+        Pricing.Quote q = pricing.quote(car, Pricing.Options.basic(at, end, "standard"));
+        db.insert("bookings", "id", id, "car_id", car.get("id"), "guest_id", guest, "host_id", car.get("host_id"), "start_at", at, "end_at", end, "days", q.days(), "price_day", car.get("price_day"), "subtotal", q.subtotal(), "discount", q.discount(), "service_fee", q.serviceFee(), "insurance_plan", "standard",
+            "insurance_fee", q.insuranceFee(), "delivery_fee", 0, "total", q.total(), "deposit", q.deposit(), "status", "active", "cancel_policy", car.get("cancel_policy"), "risk_flags", "[]", "extras", "[]", "created_at", at, "approved_at", at, "paid_at", at, "started_at", at, "guest_signed_at", at, "host_signed_at", at,
+            "contract_hash", Crypto.sha256("demo-contract-" + id));
+        db.insert("inspections", "id", Db.id(), "booking_id", id, "phase", "checkin", "by_user", guest, "odometer", 48210, "fuel_level", 90, "notes", "Demo pick-up", "photos", "[]", "chain_hash", Crypto.sha256("demo-checkin-" + id), "created_at", at);
     }
 }

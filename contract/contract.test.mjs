@@ -315,10 +315,107 @@ test('assistant asks for consent and stays within budget', async () => {
   assert.match(ok(await say('شو سياسة الإلغاء؟')).reply, /استرداد/);
 });
 
+test('live trip sharing: renter only, nothing personal on the link, ends with the trip', async () => {
+  const u = await join('share', 'Rana Family'); await verify(u);
+  const b = await confirmed(await newCar(), at(2 * H), at(2 * H + 2 * D), {}, u);
+  const T = { token: u.token };
+  assert.equal((await api('POST', `/v1/bookings/${b.id}/share`, { token: host.token })).status, 403);
+  ok(await api('POST', `/v1/bookings/${b.id}/inspection`, { ...T, form: photos(4, { phase: 'checkin', odometer: 1000, fuelLevel: 80 }) }), 201);
+  assert.equal(ok(await api('POST', `/v1/bookings/${b.id}/location`, { ...T, body: { lat: 31.9, lng: 35.9 } })).kept, false, 'nothing is kept before sharing');
+  const old = ok(await api('POST', `/v1/bookings/${b.id}/share`, T));
+  const sh = ok(await api('POST', `/v1/bookings/${b.id}/share`, T));
+  assert.equal((await api('GET', `/v1/share/${old.token}`)).body.code, 'SHARE_ENDED', 'a new link replaces the old one');
+  assert.ok(sh.token.length >= 30); assert.ok(sh.url.endsWith(`/t/${sh.token}`)); assert.ok(sh.booking.sharing.until);
+  assert.equal(ok(await api('GET', `/v1/bookings/${b.id}`, { token: host.token })).booking.sharing, null, 'the owner does not see the switch');
+  for (const p of [{ lat: 31.7, lng: 35.8 }, { lat: 31.8, lng: 35.85, speed: 22 }]) assert.equal(ok(await api('POST', `/v1/bookings/${b.id}/location`, { ...T, body: p })).kept, true);
+  assert.equal((await api('POST', `/v1/bookings/${b.id}/location`, { ...T, body: { lat: 200, lng: 0 } })).status, 400);
+  const pub = ok(await api('GET', `/v1/share/${sh.token}`));
+  assert.equal(pub.renter, 'Rana'); assert.equal(pub.status, 'active'); assert.equal(pub.last.lat, 31.8); assert.equal(pub.path.length, 2); assert.ok(pub.last.at);
+  const page = await fetch(`${base}/t/${sh.token}`); const html = await page.text();
+  assert.equal(page.status, 200); assert.match(html, /رحلة Rana/); assert.match(html, /31\.80000,35\.85000/); assert.match(html, /<svg/);
+  for (const secret of [u.email, '34567', 'Family', '<script']) assert.ok(!JSON.stringify(pub).includes(secret) && !html.includes(secret), `no ${secret} on the public link`);
+  assert.match(page.headers.get('content-security-policy'), /^default-src 'none'; style-src/); assert.equal(page.headers.get('cache-control'), 'no-store');
+  ok(await api('POST', `/v1/bookings/${b.id}/inspection`, { ...T, form: photos(4, { phase: 'checkout', odometer: 1240, fuelLevel: 60 }) }), 201);
+  assert.equal((await api('GET', `/v1/share/${sh.token}`)).status, 404, 'the link dies when the trip ends');
+  assert.equal((await fetch(`${base}/t/${sh.token}`)).status, 404);
+
+  // The same trip, now finished: damage check
+  assert.equal(ok(await api('GET', `/v1/bookings/${b.id}`, T)).booking.canDamageCheck, true);
+  const d = ok(await api('POST', `/v1/bookings/${b.id}/damage-check`, { token: host.token })).booking.damageCheck;
+  assert.equal(d.verdict, 'manual'); assert.equal(d.km, 240); assert.equal(d.fuel, -20); assert.ok(d.summary_ar && d.at);
+  assert.equal((await api('POST', `/v1/bookings/${b.id}/damage-check`, { token: guest.token })).status, 404, 'not their trip');
+  for (let i = 0; i < 2; i++) ok(await api('POST', `/v1/bookings/${b.id}/damage-check`, T));
+  assert.equal((await api('POST', `/v1/bookings/${b.id}/damage-check`, T)).body.code, 'CHECK_LIMIT');
+});
+
+test('a shared link stops when the trip is cancelled', async () => {
+  const b = await confirmed(await newCar(), at(33 * D), at(34 * D));
+  assert.equal((await api('POST', `/v1/bookings/${b.id}/damage-check`, { token: guest.token })).status, 409);
+  const sh = ok(await api('POST', `/v1/bookings/${b.id}/share`, { token: guest.token }));
+  assert.equal(ok(await api('GET', `/v1/share/${sh.token}`)).last, null);
+  ok(await api('DELETE', `/v1/bookings/${b.id}/share`, { token: guest.token }));
+  assert.equal((await api('GET', `/v1/share/${sh.token}`)).status, 404);
+  const again = ok(await api('POST', `/v1/bookings/${b.id}/share`, { token: guest.token }));
+  ok(await api('POST', `/v1/bookings/${b.id}/cancel`, { token: guest.token, body: {} }));
+  assert.equal((await api('GET', `/v1/share/${again.token}`)).status, 404);
+});
+
+test('price alerts: told once when a matching car gets cheaper or goes live, never about your own car', async () => {
+  const id = await newCar({ city: 'Karak', priceDay: 40 }); const u = await join('alert', 'Alert Person');
+  const told = async (who) => ok(await api('GET', '/v1/users/me/notifications', { token: who.token })).items.filter((n) => /Price alert/.test(n.title)).length;
+  const price = async (priceDay) => ok(await api('PATCH', `/v1/cars/${id}`, { token: host.token, body: { priceDay } }));
+  assert.equal((await api('POST', '/v1/alerts', { token: u.token, body: {} })).status, 400);
+  const a = ok(await api('POST', '/v1/alerts', { token: u.token, body: { city: 'Karak', type: 'sedan', maxDay: 35 } }), 201).alert;
+  assert.equal(a.maxDay, 35); assert.equal(a.minSeats, null);
+  ok(await api('POST', '/v1/alerts', { token: host.token, body: { city: 'Karak', maxDay: 35 } }), 201);
+  await price(38); assert.equal(await told(u), 0, 'still above the limit');
+  await price(33); assert.equal(await told(u), 1); assert.equal(await told(host), 0, 'not about your own car');
+  await price(50); await price(33); assert.equal(await told(u), 1, 'same car and price only once');
+  await newCar({ city: 'Karak', priceDay: 30 }); assert.equal(await told(u), 2, 'a new listing counts too');
+  assert.equal(ok(await api('GET', '/v1/alerts', { token: u.token })).items.length, 1);
+  assert.equal((await api('DELETE', `/v1/alerts/${a.id}`, { token: guest.token })).status, 404);
+  ok(await api('DELETE', `/v1/alerts/${a.id}`, { token: u.token }));
+  for (let i = 0; i < 10; i++) ok(await api('POST', '/v1/alerts', { token: u.token, body: { maxDay: 10 + i } }), 201);
+  assert.equal((await api('POST', '/v1/alerts', { token: u.token, body: { maxDay: 99 } })).body.code, 'ALERT_LIMIT');
+});
+
+test('assistant plans a road trip, offers, compares, remembers, forgets and sets alerts', async () => {
+  const u = await join('chat', 'Chat Person');
+  ok(await api('POST', '/v1/users/me/ai-consent', { token: u.token, body: { accept: true } }));
+  const say = async (content) => ok(await api('POST', '/v1/agent/chat', { token: u.token, body: { messages: [{ role: 'user', content }] } }));
+  const t = await say('رحلة للبترا يومين');
+  assert.equal(t.plan.to, 'Petra'); assert.equal(t.plan.km, 532); assert.equal(t.plan.hours, 2.8); assert.equal(t.plan.fuel.sedan, 31.7); assert.ok(t.plan.tip.ar);
+  assert.equal(t.offers.length, 1); assert.equal(t.offers[0].days, 2); assert.equal(t.offers[0].car.id, t.offers[0].carId);
+  assert.ok(!t.cars.some((c) => c.id === t.offers[0].carId), 'the offered car is not repeated');
+  assert.equal((await say('road trip to Aqaba for 45 days with 12 people')).plan.to, 'Aqaba', 'big numbers are fine');
+  const c = await say('قارنلي سيارات بعمان لمدة 3 أيام');
+  assert.ok(c.compare.rows.length >= 2 && c.compare.rows.every((r) => r.total > 0 && r.available)); assert.match(c.reply, /3 أيام/);
+  const m = await say('تذكر احنا ٦ أشخاص وميزانيتنا 40 دينار ونسكن بالسلط');
+  assert.equal(m.remembered, true);
+  assert.deepEqual(ok(await api('GET', '/v1/agent/status', { token: u.token })).memory, { family_size: 6, budget_per_day: 40, home_city: 'Salt' });
+  assert.deepEqual(ok(await api('DELETE', '/v1/agent/memory', { token: u.token })).memory, {});
+  assert.deepEqual(ok(await api('GET', '/v1/agent/status', { token: u.token })).memory, {});
+  const w = await say('نبهني على جيب بالعقبة بأقل من 45 دينار باليوم');
+  assert.equal(w.alert.city, 'Aqaba'); assert.equal(w.alert.type, 'suv'); assert.equal(w.alert.maxDay, 45);
+  assert.equal(ok(await api('GET', '/v1/alerts', { token: u.token })).items.length, 1);
+  assert.match((await say('ما هي سياسة الوقود والبنزين')).reply, /الوقود/);
+});
+
+test('demo data: real photos and one trip under way', async () => {
+  const cars = ok(await api('GET', '/v1/cars')).items.filter((c) => /demo-/.test(c.photos[0] ?? ''));
+  assert.equal(cars.length, 16);
+  const img = await fetch(cars[0].photos[0]);
+  assert.equal(img.status, 200); assert.equal(img.headers.get('content-type'), 'image/jpeg'); assert.ok((await img.arrayBuffer()).byteLength > 50_000);
+  assert.equal((await fetch(`${base}/media/demo-..%2f.dev-secrets.json`)).ok, false);
+  const sara = await login('guest@mishwar.jo');
+  assert.ok(ok(await api('GET', '/v1/bookings', { token: sara })).items.some((b) => b.status === 'active'));
+});
+
 test('favourites, account deletion and an intact audit chain', async () => {
   const u = await join('bye', 'Bye Person');
   const id = await newCar();
   ok(await api('PUT', `/v1/users/me/favorites/${id}`, { token: u.token }));
+  ok(await api('POST', '/v1/alerts', { token: u.token, body: { maxDay: 20 } }), 201);
   assert.equal(ok(await api('GET', '/v1/users/me/favorites/cars', { token: u.token })).items[0].id, id);
   assert.equal(ok(await api('GET', '/v1/users/me/export', { token: u.token })).profile.email, u.email);
   assert.equal((await api('DELETE', '/v1/users/me', { token: u.token, body: {} })).status, 400);

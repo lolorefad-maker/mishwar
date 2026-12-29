@@ -126,9 +126,11 @@ r.delete('/me', requireAuth, (req, res) => {
     run('DELETE FROM favorites WHERE user_id = ?', u);
     run('DELETE FROM notifications WHERE user_id = ?', u);
     run('DELETE FROM booking_drivers WHERE user_id = ?', u);
+    run('DELETE FROM price_alert_hits WHERE alert_id IN (SELECT id FROM price_alerts WHERE user_id = ?)', u);
+    run('DELETE FROM price_alerts WHERE user_id = ?', u);
     run("UPDATE refresh_tokens SET revoked_at = datetime('now') WHERE user_id = ?", u);
     run(`UPDATE users SET email = NULL, phone = NULL, name = 'Deleted user', password_hash = NULL, apple_sub = NULL,
-         dob = NULL, license_issued = NULL, bio = NULL, payout_enc = NULL, payout_hint = NULL, referral_code = NULL, credit = 0, totp_secret_enc = NULL, totp_enabled = 0,
+         dob = NULL, license_issued = NULL, bio = NULL, payout_enc = NULL, payout_hint = NULL, referral_code = NULL, credit = 0, agent_memory = NULL, totp_secret_enc = NULL, totp_enabled = 0,
          deleted_at = datetime('now') WHERE id = ?`, u);
   });
   audit(req, 'account.deleted');

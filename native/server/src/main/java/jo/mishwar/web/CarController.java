@@ -19,6 +19,7 @@ import jo.mishwar.core.Time;
 import jo.mishwar.security.Audit;
 import jo.mishwar.security.Crypto;
 import jo.mishwar.security.Moderation;
+import jo.mishwar.service.Alerts;
 import jo.mishwar.service.Cars;
 import jo.mishwar.service.Files;
 import jo.mishwar.service.Pricing;
@@ -42,7 +43,7 @@ import tools.jackson.databind.JsonNode;
 /** Search and car pages for renters; listing, calendar and pricing for owners. */
 @RestController
 @RequestMapping("/v1/cars")
-public record CarController(Db db, Crypto crypto, Audit audit, Files files, Pricing pricing, Trust trust, Cars cars) {
+public record CarController(Db db, Crypto crypto, Audit audit, Files files, Pricing pricing, Trust trust, Cars cars, Alerts alerts) {
     @GetMapping("/meta") Map<String, Object> meta() { return J.obj("cities", Cars.CITIES, "types", Cars.TYPES, "insurance", Pricing.INSURANCE, "cancelPolicies", Pricing.CANCEL, "extras", Pricing.EXTRAS); }
 
     @GetMapping
@@ -173,6 +174,7 @@ public record CarController(Db db, Crypto crypto, Audit audit, Files files, Pric
         }
         if ((int) f.getOrDefault("min_days", car.integer("min_days")) > (int) f.getOrDefault("max_days", car.integer("max_days"))) throw new ApiException(400, "Minimum days cannot exceed maximum days");
         db.tx(() -> { f.forEach((k, v) -> db.run("UPDATE cars SET " + k + " = ? WHERE id = ?", v, id)); return null; }); // k comes from the fixed list above
+        if (f.get("price_day") instanceof Double now && now < car.num("price_day")) alerts.match(id);
         audit.log(c, "car.updated", id, J.obj("fields", f.keySet()));
         return J.obj("car", cars.full(c, own(c, id)));
     }

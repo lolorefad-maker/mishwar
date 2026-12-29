@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Seeds a throwaway database, starts the Node server on a spare port and runs the contract tests against it.
 cd "$(dirname "$0")/.."
-export DATA_DIR=$(mktemp -d) PORT=${PORT:-4790} AUTH_RATE_LIMIT=200 AGENT_MODE=offline
+export DATA_DIR=$(mktemp -d) PORT=${PORT:-4790} AUTH_RATE_LIMIT=200 RATE_LIMIT=2000 AGENT_MODE=offline
 if command -v cygpath >/dev/null; then DATA_DIR=$(cygpath -m "$DATA_DIR"); fi
 node server/src/seed.js >/dev/null || exit 1
 node server/src/server.js & PID=$!

@@ -38,6 +38,23 @@ public record Trips(Db db, Cars cars, Payments payments) {
     public static Map<String, Object> change(Row c) { return J.obj("id", c.get("id"), "byUser", c.get("by_user"), "newStart", c.get("new_start"), "newEnd", c.get("new_end"), "newTotal", c.get("new_total"), "diff", c.get("diff"), "status", c.get("status"), "amendmentHash", c.get("amendment_hash")); }
     public static Map<String, Object> charge(Row c) { return J.obj("id", c.get("id"), "kind", c.get("kind"), "amount", c.get("amount"), "note", c.get("note"), "status", c.get("status"), "disputeReason", c.get("dispute_reason"), "createdAt", c.get("created_at")); }
     public static Map<String, Object> link(Row b) { return J.obj("bookingId", b.get("id")); }
+    // ---------------- Live trip ----------------
+    public Row share(String booking) { return db.one("SELECT * FROM trip_shares WHERE booking_id = ? AND revoked_at IS NULL AND expires_at > ? ORDER BY created_at DESC LIMIT 1", booking, Time.now()); }
+    /** Run when a trip ends, or its renter stops sharing: the link dies and the places are forgotten. */
+    public void endLive(String booking) {
+        db.run("UPDATE trip_shares SET revoked_at = ? WHERE booking_id = ? AND revoked_at IS NULL", Time.now(), booking);
+        db.run("DELETE FROM trip_locations WHERE booking_id = ?", booking);
+    }
+    /** What the trip screen needs for the share switch and the damage report. */
+    private void live(Map<String, Object> out, Row b, String role) {
+        Row s = role.equals("guest") ? share(b.str("id")) : null, d = db.one("SELECT * FROM damage_checks WHERE booking_id = ? ORDER BY created_at DESC LIMIT 1", b.get("id"));
+        Map<String, Object> check = d == null ? null : J.obj("mode", d.get("check_mode"), "verdict", d.get("verdict"), "at", d.get("created_at"));
+        if (d != null) J.tree(d.str("details")).properties().forEach(e -> check.put(e.getKey(), e.getValue()));
+        out.put("sharing", s == null ? null : J.obj("since", s.get("created_at"), "until", s.get("expires_at")));
+        out.put("damageCheck", check);
+        out.put("canDamageCheck", b.is("status", "completed") && !role.equals("admin"));
+    }
+
     public static boolean reviewOpen(Row b) { return Time.ms(b.str("end_at")) > System.currentTimeMillis() - Settings.REVIEW_WINDOW_DAYS * 864e5; }
 
     public Map<String, Object> view(Caller c, String id) { return view(c, db.one("SELECT * FROM bookings WHERE id = ?", id)); }
@@ -60,6 +77,7 @@ public record Trips(Db db, Cars cars, Payments payments) {
             "changes", db.all("SELECT * FROM trip_changes WHERE booking_id = ? ORDER BY created_at DESC", id).stream().map(Trips::change).toList(),
             "charges", db.all("SELECT * FROM trip_charges WHERE booking_id = ? ORDER BY created_at", id).stream().map(Trips::charge).toList(),
             "inspections", inspections, "reviewed", reviewed, "canReview", b.is("status", "completed") && !reviewed && reviewOpen(b), "createdAt", b.get("created_at"));
+        live(out, b, role);
         if (role.equals("host")) { out.put("hostEarns", Pricing.net(b)); out.put("risk", J.obj("score", b.get("risk_score"), "flags", J.any(b.str("risk_flags")))); }
         return out;
     }

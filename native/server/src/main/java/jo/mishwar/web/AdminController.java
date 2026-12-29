@@ -12,6 +12,7 @@ import jo.mishwar.core.Settings;
 import jo.mishwar.core.Time;
 import jo.mishwar.security.Audit;
 import jo.mishwar.security.Sessions;
+import jo.mishwar.service.Alerts;
 import jo.mishwar.service.Files;
 import jo.mishwar.service.Payments;
 import jo.mishwar.service.Pricing;
@@ -32,7 +33,7 @@ import tools.jackson.databind.JsonNode;
 /** Reviewers' tools. WebConfig lets only admins reach any /v1/admin path. */
 @RestController
 @RequestMapping("/v1/admin")
-public record AdminController(Db db, Settings settings, Audit audit, Sessions sessions, Files files, Payments payments, Trust trust, Trips trips) {
+public record AdminController(Db db, Settings settings, Audit audit, Sessions sessions, Files files, Payments payments, Trust trust, Trips trips, Alerts alerts) {
     private static final Map<String, Object> OK = Map.of("ok", true);
     private Row need(String what, String sql, Object... args) { Row r = db.one(sql, args); if (r == null) throw ApiException.notFound(what); return r; }
 
@@ -82,6 +83,7 @@ public record AdminController(Db db, Settings settings, Audit audit, Sessions se
     Map<String, Object> decideCar(Caller c, @PathVariable String id, @RequestBody(required = false) JsonNode json) {
         boolean ok = Body.of(json).bool("approve"); Row car = need("Car", "SELECT * FROM cars WHERE id = ? AND status = 'pending'", id);
         db.run("UPDATE cars SET status = ? WHERE id = ?", ok ? "active" : "rejected", id);
+        if (ok) alerts.match(id);
         db.notify(car.str("host_id"), ok ? "سيارتك منشورة 🚗 / Your car is live" : "لم تُقبل السيارة / Listing rejected", car.str("make") + " " + car.str("model"), null);
         audit.log(c, ok ? "car.approved" : "car.rejected", id);
         return OK;

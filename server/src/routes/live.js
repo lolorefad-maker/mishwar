@@ -214,7 +214,7 @@ export function sharePage(req, res) {
   if (pts.length > 1) {
     const xs = pts.map((p) => p.lng); const ys = pts.map((p) => p.lat);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const k = 260 / Math.max(x1 - x0, y1 - y0, 1e-4);
+    const k = Math.min(260 / Math.max(x1 - x0, 1e-4), 120 / Math.max(y1 - y0, 1e-4));
     path = pts.map((p, i) => `${i ? 'L' : 'M'}${(20 + (p.lng - x0) * k).toFixed(1)} ${(140 - (p.lat - y0) * k).toFixed(1)}`).join(' ');
   }
   const status = !ok ? ['انتهت المشاركة', 'This link has ended'] : b.status === 'active' ? ['الرحلة شغالة الآن', 'Trip in progress'] : b.status === 'completed' ? ['وصلت الرحلة بالسلامة', 'Trip finished'] : ['الرحلة لسا ما بلشت', 'Trip has not started yet'];

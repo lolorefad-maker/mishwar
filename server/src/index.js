@@ -31,7 +31,7 @@ app.use(helmet({
 // Native apps send no Origin header; browsers (Expo web in development) must be on the allowlist.
 app.use(cors({ origin: (o, cb) => cb(null, !o || config.corsOrigins.includes(o) || (!config.isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o))) }));
 app.use(express.json({ limit: '100kb' }));
-app.use(rateLimit({ windowMs: 60e3, limit: 240, standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.', code: 'RATE_LIMITED' } }));
+app.use(rateLimit({ windowMs: 60e3, limit: Number(process.env.RATE_LIMIT || 240), standardHeaders: 'draft-7', legacyHeaders: false, message: { error: 'Too many requests. Slow down a little.', code: 'RATE_LIMITED' } }));
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'mishwar', demo: config.demo, agent: config.agent.enabled ? 'claude' : 'offline' }));
 app.use('/media', express.static(path.join(config.dataDir, 'public'), { maxAge: '7d', index: false, dotfiles: 'deny', fallthrough: false }));

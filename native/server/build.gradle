@@ -17,4 +17,6 @@ dependencies {
     runtimeOnly 'com.h2database:h2'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8'; options.compilerArgs += '-parameters' }
+// The demo cars' photos live once, with the Node server. Licences: server/demo-photos/credits.json
+processResources { from('../../server/demo-photos') { into 'demo-photos'; include '*.jpg', 'credits.json' } }
 bootJar { archiveFileName = 'mishwar-server.jar' }

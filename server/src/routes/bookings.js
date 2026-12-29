@@ -212,6 +212,7 @@ r.post('/:id/cancel', (req, res) => exclusive(req.params.id, async () => {
   }
   run("UPDATE bookings SET status = 'cancelled', cancelled_by = ?, cancel_reason = ?, cancelled_at = datetime('now'), refund_amount = ? WHERE id = ?", role, reason || null, refund, b.id);
   run("UPDATE trip_changes SET status = 'cancelled' WHERE booking_id = ? AND status = 'pending'", b.id);
+  endLive(b.id); // a shared link must not outlive a cancelled trip
   if (b.status !== 'confirmed' || refund >= refundableBase) returnCredit(b);
   notify(role === 'guest' ? b.host_id : b.guest_id, 'تم إلغاء الرحلة / Trip cancelled', reason || 'The trip was cancelled.', { bookingId: b.id });
   audit(req, 'booking.cancelled', b.id, { by: role, refund });

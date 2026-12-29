@@ -29,9 +29,9 @@ export const PLACE_WORDS = {
   Karak: ['الكرك', 'karak'], Dana: ['ضانا', 'dana'], "Ma'in": ['ماعين', "ma'in", 'main hot'], Salt: ['السلط', 'salt'], Zarqa: ['الزرقاء', 'zarqa'], Mafraq: ['المفرق', 'mafraq'], Amman: ['عمان', 'عمّان', 'amman'],
 };
 
-const PETROL_JOD_L = 0.85; // planning number for 90-octane; real price changes monthly
-const KWH_JOD = 0.12;
-const USE = { economy: 6, sedan: 7, electric: 16, suv: 10, luxury: 11, van: 11, pickup: 12, sports: 12 }; // L/100 km, kWh/100 km for electric
+export const PETROL_JOD_L = 0.85; // planning number for 90-octane; real price changes monthly
+export const KWH_JOD = 0.12;
+export const USE = { economy: 6, sedan: 7, electric: 16, suv: 10, luxury: 11, van: 11, pickup: 12, sports: 12 }; // L/100 km, kWh/100 km for electric
 
 /** Distance, time and fuel for a return trip, and which car types fit. */
 export function planTrip({ from = 'Amman', to, days = 1, passengers = 2 }) {

@@ -190,7 +190,7 @@ public record UserController(Db db, Settings settings, Crypto crypto, Sessions s
             for (Row d : db.all("SELECT file_path FROM kyc_docs WHERE user_id = ? AND file_path IS NOT NULL", u)) files.purge(d.str("file_path"));
             db.run("UPDATE kyc_docs SET file_path = NULL, purged_at = ? WHERE user_id = ? AND purged_at IS NULL", Time.now(), u);
             db.run("UPDATE cars SET status = 'deleted', deleted_at = ?, plate_enc = NULL WHERE host_id = ?", Time.now(), u);
-            for (String t : List.of("favorites", "notifications", "booking_drivers")) db.run("DELETE FROM " + t + " WHERE user_id = ?", u);
+            for (String t : List.of("favorites", "notifications", "booking_drivers", "price_alerts", "agent_memory")) db.run("DELETE FROM " + t + " WHERE user_id = ?", u);
             sessions.endAll(u);
             db.run("UPDATE users SET email = NULL, phone = NULL, name = 'Deleted user', password_hash = NULL, apple_sub = NULL, dob = NULL, license_issued = NULL, bio = NULL, payout_enc = NULL, payout_hint = NULL, "
                 + "referral_code = NULL, credit = 0, totp_secret_enc = NULL, totp_enabled = 0, deleted_at = ? WHERE id = ?", Time.now(), u);

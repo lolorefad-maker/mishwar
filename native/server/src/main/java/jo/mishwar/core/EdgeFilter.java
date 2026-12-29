@@ -49,6 +49,7 @@ public class EdgeFilter extends OncePerRequestFilter {
         if (req.getRequestURI().matches("/v1/auth/(login|register|mfa|apple)(/.*)?") && over("auth:" + req.getRemoteAddr(), 15 * 60_000, settings.authRateLimit)) {
             deny(res, 429, "Too many attempts. Wait a few minutes.", "RATE_LIMITED"); return;
         }
+        if (req.getRequestURI().matches("/(t|v1/share)/.*") && over("share:" + req.getRemoteAddr(), 60_000, 30)) { deny(res, 429, "Too many requests. Slow down a little.", "RATE_LIMITED"); return; }
         String type = req.getContentType();
         if (type != null && !type.startsWith("multipart/") && (req.getContentLengthLong() > 100_000 || req.getHeader("Transfer-Encoding") != null)) {
             deny(res, 413, "Request is too large", "TOO_LARGE"); return;
